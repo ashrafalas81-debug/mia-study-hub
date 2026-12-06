@@ -120,8 +120,12 @@ export default async (req, context) => {
     }
     body.max_tokens = Math.min(Number(body.max_tokens) || 4000, 9500);
 
-    // Fast Path: Try Google Direct first when GOOGLE_API_KEY is available for Gemini non-stream calls
-    if (googleKey && !body.stream && String(body.model).startsWith("google/gemini-")) {
+    // Smart Speed Router:
+    // - Gemini 2.5 / Flash-Lite -> Google Direct FIRST (~1s!) with OpenRouter fallback
+    // - Gemini 3.8 / 3.7 -> OpenRouter FIRST (~2s minimal reasoning) with Google Direct instant rescue fallback!
+    const modelStr = String(body.model || "");
+    const preferGoogleFirst = Boolean(googleKey) && !body.stream && modelStr.startsWith("google/gemini-") && !modelStr.startsWith("google/gemini-3.8") && !modelStr.startsWith("google/gemini-3.7");
+    if (preferGoogleFirst) {
       const directResult = await tryGoogleDirect({ body, googleKey });
       if (directResult) {
         return Response.json(directResult, {
@@ -130,35 +134,46 @@ export default async (req, context) => {
       }
     }
 
-    // Reliable Full-Feature Path & Fallback: OpenRouter (with fast minimal reasoning for Gemini 3.x!)
-    if (!openrouterKey) {
-      return Response.json({ error: { message: "Google Direct unavailable and OPENROUTER_API_KEY is not configured." } }, { status: 502 });
-    }
-
-    const orBody = { ...body };
-    if (String(orBody.model).startsWith("google/gemini-3") && !orBody.reasoning) {
-      orBody.reasoning = { effort: "minimal" };
-    }
-
-    const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${openrouterKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": context?.site?.url || "https://mia-study.app",
-        "X-Title": "MIA Study Pro"
-      },
-      body: JSON.stringify(orBody)
-    });
-
-    return new Response(upstream.body, {
-      status: upstream.status,
-      headers: {
-        "Content-Type": upstream.headers.get("Content-Type") || "application/json",
-        "Cache-Control": "no-store",
-        "X-MIA-Provider": "openrouter"
+    if (openrouterKey) {
+      const orBody = { ...body };
+      if (modelStr.startsWith("google/gemini-3") && !orBody.reasoning) {
+        orBody.reasoning = { effort: "minimal" };
       }
-    });
+
+      const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${openrouterKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": context?.site?.url || "https://mia-study.app",
+          "X-Title": "MIA Study Pro"
+        },
+        body: JSON.stringify(orBody)
+      });
+
+      if (upstream.ok || body.stream || !googleKey) {
+        return new Response(upstream.body, {
+          status: upstream.status,
+          headers: {
+            "Content-Type": upstream.headers.get("Content-Type") || "application/json",
+            "Cache-Control": "no-store",
+            "X-MIA-Provider": "openrouter"
+          }
+        });
+      }
+    }
+
+    // Instant Google Direct Rescue Fallback (gemini-2.5-flash ~1s!)
+    if (googleKey && !body.stream) {
+      const rescue = await tryGoogleDirect({ body: { ...body, model: "google/gemini-2.5-flash" }, googleKey });
+      if (rescue) {
+        return Response.json(rescue, {
+          headers: { "Cache-Control": "no-store", "X-MIA-Provider": "google-direct-fallback" }
+        });
+      }
+    }
+
+    return Response.json({ error: { message: "All configured AI providers unavailable." } }, { status: 502 });
   }
 
   return Response.json({ error: { message: "Not Found" } }, { status: 404 });
