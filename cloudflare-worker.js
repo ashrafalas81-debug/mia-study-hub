@@ -142,7 +142,9 @@ export default {
       }
       body.max_tokens = Math.min(Number(body.max_tokens) || 4000, 9500);
 
-      if (env.GOOGLE_API_KEY && !body.stream && String(body.model).startsWith("google/gemini-")) {
+      const modelStr = String(body.model || "");
+      const preferGoogleFirst = Boolean(env.GOOGLE_API_KEY) && !body.stream && modelStr.startsWith("google/gemini-") && !modelStr.startsWith("google/gemini-3.8") && !modelStr.startsWith("google/gemini-3.7");
+      if (preferGoogleFirst) {
         const directResult = await tryGoogleDirect({ body, googleKey: env.GOOGLE_API_KEY });
         if (directResult) {
           return new Response(JSON.stringify(directResult), {
@@ -152,32 +154,44 @@ export default {
         }
       }
 
-      if (!env.OPENROUTER_API_KEY) {
-        return new Response(JSON.stringify({ error: { message: "Google Direct unavailable and OPENROUTER_API_KEY missing" } }), {
-          status: 502, headers: { ...cors, "Content-Type": "application/json" }
+      if (env.OPENROUTER_API_KEY) {
+        const orBody = { ...body };
+        if (modelStr.startsWith("google/gemini-3") && !orBody.reasoning) {
+          orBody.reasoning = { effort: "minimal" };
+        }
+
+        const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": env.REFERER_URL || "https://mia-study.app",
+            "X-Title": "MIA Study Pro"
+          },
+          body: JSON.stringify(orBody)
         });
+
+        if (upstream.ok || body.stream || !env.GOOGLE_API_KEY) {
+          const respHeaders = new Headers(cors);
+          respHeaders.set("Content-Type", upstream.headers.get("Content-Type") || "application/json");
+          respHeaders.set("X-MIA-Provider", "openrouter");
+          return new Response(upstream.body, { status: upstream.status, headers: respHeaders });
+        }
       }
 
-      const orBody = { ...body };
-      if (String(orBody.model).startsWith("google/gemini-3") && !orBody.reasoning) {
-        orBody.reasoning = { effort: "minimal" };
+      if (env.GOOGLE_API_KEY && !body.stream) {
+        const rescue = await tryGoogleDirect({ body: { ...body, model: "google/gemini-2.5-flash" }, googleKey: env.GOOGLE_API_KEY });
+        if (rescue) {
+          return new Response(JSON.stringify(rescue), {
+            status: 200,
+            headers: { ...cors, "Content-Type": "application/json", "X-MIA-Provider": "google-direct-fallback" }
+          });
+        }
       }
 
-      const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": env.REFERER_URL || "https://mia-study.app",
-          "X-Title": "MIA Study Pro"
-        },
-        body: JSON.stringify(orBody)
+      return new Response(JSON.stringify({ error: { message: "All configured AI providers unavailable" } }), {
+        status: 502, headers: { ...cors, "Content-Type": "application/json" }
       });
-
-      const respHeaders = new Headers(cors);
-      respHeaders.set("Content-Type", upstream.headers.get("Content-Type") || "application/json");
-      respHeaders.set("X-MIA-Provider", "openrouter");
-      return new Response(upstream.body, { status: upstream.status, headers: respHeaders });
     }
 
     return new Response(JSON.stringify({ error: { message: "Not Found" } }), {
