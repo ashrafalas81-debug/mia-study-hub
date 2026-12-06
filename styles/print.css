@@ -1,0 +1,39 @@
+    /* Print Rules (Zero Clipping + Clean Hiding of Interactive Audio/Ask Buttons) */
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .spk-btn, .wv-banner, .vocab-modal, #cost-modal, #settings-panel, #fab-inline-ask, #inline-ask-drawer, .tm-ask-slide-btn { display: none !important; }
+      body:not(.printing-tm):not(.printing-mc):not(.printing-ex):not(.printing-zt) header.top,
+      body:not(.printing-tm):not(.printing-mc):not(.printing-ex):not(.printing-zt) .no-print,
+      body:not(.printing-tm):not(.printing-mc):not(.printing-ex):not(.printing-zt) footer,
+      body:not(.printing-tm):not(.printing-mc):not(.printing-ex):not(.printing-zt) .toast-wrap { display: none !important; }
+
+      html:has(body.printing-tm), body.printing-tm { margin: 0 !important; padding: 0 !important; background: #F7FAFF !important; width: 297mm; }
+      body.printing-tm header.top, body.printing-tm main, body.printing-tm footer, body.printing-tm .toast-wrap, body.printing-tm #mc-print-book, body.printing-tm #ex-print-book, body.printing-tm #zt-print-book { display: none !important; }
+      body.printing-tm #print-book { display: block !important; width: 297mm; }
+      body.printing-tm .p-page { width: 297mm; min-height: 209mm; height: auto; overflow: visible; page-break-after: always; break-after: page; }
+      body.printing-tm .p-cover { height: 209mm; overflow: hidden; }
+      body.printing-tm .p-page:last-child { page-break-after: auto; break-after: auto; }
+
+      html:has(body.printing-mc), body.printing-mc { margin: 0 !important; padding: 0 !important; background: #FFFFFF !important; width: 210mm; }
+      body.printing-mc header.top, body.printing-mc main, body.printing-mc footer, body.printing-mc .toast-wrap, body.printing-mc #print-book, body.printing-mc #ex-print-book, body.printing-mc #zt-print-book { display: none !important; }
+      body.printing-mc #mc-print-book { display: block !important; width: 210mm; }
+      /* Block display prevents Chrome flex-column page-break overlapping! */
+      body.printing-mc .mc-page {
+        display: block !important; width: 210mm !important; min-height: 0 !important; height: auto !important;
+        background: #FFFFFF !important; overflow: visible !important;
+        page-break-after: always; break-after: page; margin: 0; padding-bottom: 6mm;
+      }
+      body.printing-mc .mc-page:last-child { page-break-after: auto; break-after: auto; }
+      body.printing-mc .mc-body-flow { display: block !important; }
+      body.printing-mc .mc-body-flow > * { margin-bottom: 4mm; }
+      body.printing-mc .mc-header { break-after: avoid; page-break-after: avoid; }
+
+      html:has(body.printing-ex), body.printing-ex { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 210mm; }
+      body.printing-ex header.top, body.printing-ex main, body.printing-ex footer, body.printing-ex .toast-wrap, body.printing-ex #print-book, body.printing-ex #mc-print-book, body.printing-ex #zt-print-book { display: none !important; }
+      body.printing-ex #ex-print-book { display: block !important; width: 210mm; }
+
+      html:has(body.printing-zt), body.printing-zt { margin: 0 !important; padding: 0 !important; background: #FFFFFF !important; width: 100%; }
+      body.printing-zt header.top, body.printing-zt main, body.printing-zt footer, body.printing-zt .toast-wrap, body.printing-zt #print-book, body.printing-zt #mc-print-book, body.printing-zt #ex-print-book { display: none !important; }
+      body.printing-zt #zt-print-book { display: block !important; width: 100%; }
+      body.printing-zt .zt-pdf-doc { width: 100% !important; padding: 0 !important; }
+    }

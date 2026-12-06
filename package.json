@@ -1,0 +1,26 @@
+{
+  "name": "mia-study-hub",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MIA Study · Lecture Hub — Modular 5-tool AI study suite for 1st-year medical students (Zero-Build Native ES Modules + Headless SDK).",
+  "exports": {
+    ".": "./src/sdk.js",
+    "./translate-me": "./src/tools/translate-me/engine.js",
+    "./master-class": "./src/tools/master-class/engine.js",
+    "./zatouna": "./src/tools/zatouna/engine.js",
+    "./test-me": "./src/tools/test-me/engine.js",
+    "./ask-me": "./src/tools/ask-me/engine.js"
+  },
+  "scripts": {
+    "dev": "npx --yes serve . -l 8085",
+    "dev:py": "python -m http.server 8085"
+  },
+  "keywords": [
+    "medical-education",
+    "study-hub",
+    "ai-tutor",
+    "openrouter",
+    "arabic-medical"
+  ]
+}

@@ -1,0 +1,252 @@
+    /* =========================================================================
+       EL-ZATOUNA (الزتونة) — SMART CHAINED LECTURE DISTILLATION & HIGHLIGHTER ENGINE
+       ========================================================================= */
+    .tool-card.zatouna-card {
+      grid-column: 1 / -1;
+      border: 2px solid #34D399;
+      background: linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 45%, #FEFCE8 100%);
+      box-shadow: 0 6px 20px rgba(16,185,129,.12);
+    }
+    .tool-card.zatouna-card:hover {
+      border-color: #059669; box-shadow: 0 10px 26px rgba(5,150,105,.22); transform: translateY(-2px);
+    }
+    .tool-card.zatouna-card .tool-title { color: #064E3B; font-size: 17px; }
+    .tool-card.zatouna-card .tool-tag { background: #FEF08A; color: #854D0E; border: 1px solid #FDE047; }
+
+    .zt-hero {
+      background: linear-gradient(135deg, #06382C 0%, #0B5944 58%, #0E7C6B 100%);
+      color: #FFFFFF; border-radius: 18px; padding: 22px 20px; margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(6,56,44,.18);
+    }
+    .zt-hero h2 { margin: 0 0 6px; font-size: 21.5px; color: #FFFFFF; }
+    .zt-hero p { margin: 0 0 14px; font-size: 14px; color: #D1FAE5; line-height: 1.65; }
+
+    .zt-toolbar {
+      background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 14px;
+      padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between;
+      align-items: center; gap: 8px; flex-wrap: wrap; position: sticky; top: 52px; z-index: 20;
+      box-shadow: 0 6px 18px rgba(9,45,68,.06);
+    }
+    .zt-filters { display: flex; flex-wrap: wrap; gap: 5px; }
+    .zt-fbtn {
+      border: 1px solid #CBD5E1; background: #F8FAFC; color: #334155;
+      border-radius: 99px; padding: 5px 11px; font-size: 12px; font-weight: 800; cursor: pointer; transition: .14s;
+    }
+    .zt-fbtn:hover { border-color: #10B981; color: #064E3B; }
+    .zt-fbtn.active { background: #064E3B; color: #FFFFFF; border-color: #064E3B; }
+    .zt-occlude-btn {
+      border: 1.5px solid #F59E0B; background: #FFFBEB; color: #92400E;
+      border-radius: 99px; padding: 5px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .zt-occlude-btn.active { background: #D97706; color: #FFFFFF; border-color: #D97706; }
+
+    .zt-thread-head {
+      background: #FFFFFF; border: 1.5px solid #A7F3D0; border-right: 5px solid #059669;
+      border-radius: 14px; padding: 15px 18px; margin-bottom: 18px;
+      box-shadow: 0 4px 16px rgba(6,78,59,.05);
+    }
+    .zt-thread-head h3 { margin: 0 0 6px; font-size: 16.5px; color: #064E3B; font-weight: 800; }
+    .zt-thread-head p { margin: 0; font-size: 14.8px; color: #1E293B; line-height: 1.78; font-weight: 500; }
+
+    /* Thematic Station Header (Organizes Lecture into Calm Clear Chapters) */
+    .zt-sec-block { margin-bottom: 20px; }
+    .zt-sec-block[hidden] { display: none !important; }
+    .zt-sec-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(90deg, #F0FDF4 0%, #ECFDF5 100%);
+      border: 1.5px solid #A7F3D0; border-right: 4px solid #047857;
+      border-radius: 12px; padding: 10px 15px; margin: 0 0 12px;
+    }
+    .zt-sec-title { font-size: 15.8px; font-weight: 800; color: #064E3B; margin: 0; }
+    .zt-sec-meta { font-size: 12px; font-weight: 700; color: #047857; white-space: nowrap; }
+
+    /* Connected Chained Sentences Spine (1 -> 2 -> 3 -> 4) */
+    .zt-chain {
+      position: relative; display: flex; flex-direction: column; gap: 10px;
+      padding-right: 20px; border-right: 2.5px solid #D1FAE5; margin-right: 12px;
+    }
+    .zt-node {
+      position: relative; background: #FFFFFF; border: 1px solid #E2E8F0;
+      border-radius: 13px; padding: 13px 16px; box-shadow: 0 2px 10px rgba(15,23,42,.035);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .zt-node:hover { border-color: #10B981; box-shadow: 0 4px 14px rgba(16,185,129,.08); }
+    .zt-node[hidden] { display: none !important; }
+    .zt-num {
+      position: absolute; right: -34px; top: 13px;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #064E3B; color: #FFFFFF; font-size: 12.5px; font-weight: 800;
+      display: grid; place-items: center; box-shadow: 0 0 0 4px #F5F9FC;
+    }
+    .zt-node-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .zt-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .zt-role {
+      font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 99px; border: 1px solid transparent;
+    }
+    .zt-role.def     { background: #EFF6FF; color: #1E40AF; border-color: #DBEAFE; }
+    .zt-role.cause   { background: #F5F3FF; color: #5B21B6; border-color: #EDE9FE; }
+    .zt-role.result  { background: #ECFDF5; color: #065F46; border-color: #D1FAE5; }
+    .zt-role.compare { background: #FFFBEB; color: #92400E; border-color: #FEF3C7; }
+    .zt-role.exam    { background: #FFF1F2; color: #9F1239; border-color: #FFE4E6; }
+
+    .zt-stmt {
+      font-size: 15.6px; line-height: 1.88; color: #1E293B; font-weight: 500;
+    }
+    /* Calm, readable English medical term inside Zatouna (subtle underline pill, no chunky boxes!) */
+    .zt-stmt code.med-term {
+      background: #F1F5F9; color: #0F3D6E; border: 1px solid #CBD5E1;
+      padding: 1px 6px; border-radius: 6px; font-family: "Inter", "Segoe UI", sans-serif;
+      font-size: 13.8px; font-weight: 700; cursor: pointer; display: inline-block;
+      margin: 0 2px; vertical-align: baseline; transition: .12s;
+    }
+    .zt-stmt code.med-term:hover { background: #E0F2FE; border-color: #38BDF8; color: #0369A1; }
+
+    /* Restrained Warm Highlighter Marker (Solid fill — 100% html2canvas & PDF safe, zero multi-line bar overlap!) */
+    mark.zt-hl-key {
+      background: #FEF3C7; color: #0F172A; font-weight: 800;
+      padding: 1px 4px; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    }
+
+    /* Optional Structured Cause->Effect & Exam Sub-Callouts (Shown ONLY when genuinely relevant!) */
+    .zt-sub-ce {
+      margin-top: 8px; padding: 7px 11px; border-radius: 9px;
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-right: 3px solid #7C3AED;
+      font-size: 13.6px; line-height: 1.68; color: #334155;
+    }
+    .zt-sub-ce b.zt-lbl { color: #6D28D9; font-weight: 800; margin-left: 5px; }
+    .zt-sub-exam {
+      margin-top: 7px; padding: 7px 11px; border-radius: 9px;
+      background: #FFF1F2; border: 1px solid #FECDD3; border-right: 3px solid #E11D48;
+      font-size: 13.5px; line-height: 1.65; color: #881337;
+    }
+    .zt-sub-exam b.zt-lbl { color: #BE123C; font-weight: 800; margin-left: 5px; }
+
+    /* Active-Recall Occlusion Mode (تسميع الكلمات المتعلّمة!) */
+    .zt-occlude mark.zt-hl-key,
+    .zt-occlude .zt-stmt code.med-term {
+      filter: blur(6px); cursor: pointer; user-select: none; transition: filter .18s;
+    }
+    .zt-occlude .revealed { filter: none !important; }
+
+    /* Anti-Confusion Sharp Contrast Matrix */
+    .zt-contrast-card {
+      margin-top: 18px; background: #FFFFFF; border: 1.5px solid #E2E8F0;
+      border-radius: 14px; overflow: hidden; box-shadow: 0 4px 14px rgba(15,23,42,.04);
+    }
+    .zt-contrast-hdr {
+      background: #0F2942; color: #FFFFFF;
+      padding: 11px 16px; font-size: 15px; font-weight: 800;
+    }
+    .zt-contrast-tbl { width: 100%; border-collapse: collapse; font-size: 13.8px; }
+    .zt-contrast-tbl th {
+      background: #F8FAFC; color: #0F2942; padding: 9px 12px; text-align: right;
+      border-bottom: 1.5px solid #CBD5E1; font-weight: 800; font-size: 12.6px;
+    }
+    .zt-contrast-tbl td { padding: 9px 12px; border-bottom: 1px solid #F1F5F9; line-height: 1.65; vertical-align: top; color: #1E293B; }
+    .zt-contrast-tbl tr:last-child td { border-bottom: 0; }
+    .zt-contrast-key { background: #F0FDF4; color: #065F46; font-weight: 700; }
+
+    /* Luxury Editorial Magazine A4 Print & Direct PDF Design for El-Zatouna */
+    #zt-print-book { display: none; }
+    .zt-pdf-doc {
+      width: 100%; background: #FFFFFF; color: #0F172A;
+      font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; direction: rtl; box-sizing: border-box;
+    }
+    .zt-pdf-masthead {
+      background: linear-gradient(135deg, #042F2E 0%, #064E3B 55%, #0D7A67 100%);
+      color: #FFFFFF; border-radius: 16px; padding: 18px 22px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px;
+      border-bottom: 4px solid #F59E0B;
+    }
+    .zt-pdf-eyebrow {
+      font-size: 10.5px; font-weight: 800; letter-spacing: 1px; color: #FDE68A;
+      margin-bottom: 4px; display: block;
+    }
+    .zt-pdf-title { font-size: 19.5px; font-weight: 800; color: #FFFFFF; margin: 0; line-height: 1.35; }
+    .zt-pdf-sub { font-size: 12px; color: #CCFBF1; margin-top: 5px; font-weight: 600; }
+    .zt-pdf-count-pill {
+      background: #FEF08A; color: #064E3B; border-radius: 12px; padding: 8px 14px;
+      font-size: 13px; font-weight: 800; white-space: nowrap; text-align: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,.15);
+    }
+    .zt-pdf-summary {
+      background: linear-gradient(90deg, #F0FDF4 0%, #FFFBEB 100%);
+      border: 1.5px solid #A7F3D0; border-right: 5px solid #059669;
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;
+      font-size: 14px; line-height: 1.85; color: #0F172A; break-inside: avoid; page-break-inside: avoid;
+    }
+    .zt-pdf-sec-hdr {
+      background: linear-gradient(90deg, #064E3B 0%, #0F766E 100%);
+      color: #FFFFFF; padding: 9px 14px; border-radius: 10px;
+      font-size: 14.8px; font-weight: 800; margin: 14px 0 9px;
+      display: flex; align-items: center; gap: 9px;
+      break-after: avoid; page-break-after: avoid;
+    }
+    .zt-pdf-sec-idx {
+      background: #FEF08A; color: #064E3B; width: 24px; height: 24px; border-radius: 7px;
+      font-size: 12px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .zt-pdf-row {
+      display: flex; align-items: flex-start; gap: 11px;
+      background: #FFFFFF; border: 1.5px solid #D5E8DF; border-radius: 13px;
+      padding: 12px 14px; margin-bottom: 9px;
+      break-inside: avoid; page-break-inside: avoid;
+      font-size: 14.4px; line-height: 1.9; color: #0F172A;
+    }
+    .zt-pdf-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #064E3B, #0D9488); color: #FFFFFF;
+      font-size: 13px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .zt-pdf-en {
+      display: inline-block; direction: ltr; unicode-bidi: isolate;
+      background: #EEF2FF; color: #1E3A8A; border: 1px solid #C7D2FE;
+      padding: 0 6px; border-radius: 5px; font-family: "Inter", "Segoe UI", sans-serif;
+      font-size: 13px; font-weight: 700; line-height: 1.48; margin: 0 2px; vertical-align: baseline;
+    }
+    .zt-pdf-doc bdi[lang="en"]:not(.zt-pdf-en) {
+      display: inline-block; direction: ltr; unicode-bidi: isolate;
+      color: #1E3A8A; font-weight: 700; font-family: "Inter", "Segoe UI", sans-serif; margin: 0 2px;
+    }
+    /* Per-word inline-block highlighter: 100% immune to html2canvas multi-line RTL bounding-box wipeout! */
+    .zt-pdf-hl {
+      display: inline-block; background: #FEF08A; color: #713F12; font-weight: 800;
+      padding: 0 4px; border-radius: 4px; margin: 0 1px; line-height: 1.55;
+    }
+    .zt-pdf-arr {
+      display: inline-block; color: #047857; font-weight: 800; margin: 0 4px; font-size: 14px;
+    }
+    .zt-pdf-tag {
+      font-size: 10.8px; font-weight: 800; padding: 2px 9px; border-radius: 99px;
+      border: 1px solid #CBD5E1; color: #334155; background: #F8FAFC;
+    }
+    .zt-pdf-tag.def     { background: #DBEAFE; color: #1E40AF; border-color: #93C5FD; }
+    .zt-pdf-tag.cause   { background: #EDE9FE; color: #5B21B6; border-color: #C4B5FD; }
+    .zt-pdf-tag.result  { background: #D1FAE5; color: #065F46; border-color: #6EE7B7; }
+    .zt-pdf-tag.compare { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .zt-pdf-tag.exam    { background: #FFE4E6; color: #9F1239; border-color: #FDA4AF; }
+    .zt-pdf-subline {
+      margin-top: 7px; font-size: 13.2px; line-height: 1.72; padding: 6px 11px;
+      border-radius: 8px; background: #F5F3FF; border: 1px solid #DDD6FE; border-right: 4px solid #7C3AED; color: #1E1B4B;
+    }
+    .zt-pdf-subline.exam {
+      background: #FFF1F2; border: 1px solid #FECDD3; border-right: 4px solid #E11D48; color: #881337;
+    }
+    .zt-pdf-contrast-wrap {
+      margin-top: 14px; border-radius: 12px; overflow: hidden; border: 1.5px solid #CBD5E1;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    .zt-pdf-contrast-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .zt-pdf-contrast-tbl th {
+      background: #042F2E; color: #FEF08A; padding: 9px 10px; text-align: right;
+      font-weight: 800; font-size: 12.5px; border-bottom: 3px solid #F59E0B;
+    }
+    .zt-pdf-contrast-tbl td {
+      padding: 9px 10px; border-bottom: 1px solid #E2E8F0; line-height: 1.72; vertical-align: top; color: #0F172A;
+    }
+    .zt-pdf-contrast-tbl tr { break-inside: avoid; page-break-inside: avoid; }
+    .zt-pdf-contrast-tbl tr:nth-child(even) td { background: #F8FAFC; }
+

@@ -1,0 +1,2020 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MIA Study · Lecture Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/tools/translate-me.css" />
+  <link rel="stylesheet" href="styles/tools/master-class.css" />
+  <link rel="stylesheet" href="styles/tools/zatouna.css" />
+  <link rel="stylesheet" href="styles/tools/test-me.css" />
+  <link rel="stylesheet" href="styles/tools/ask-me.css" />
+  <link rel="stylesheet" href="styles/print.css" />
+</head>
+<body data-world="hub">
+  <div class="toast-wrap" id="toasts"></div>
+
+  <!-- IN-APP BROWSER WARNING (Telegram / WhatsApp / Messenger WebView) -->
+  <div id="webview-banner" class="wv-banner" hidden>
+    <span>⚠️ أنت فاتح من متصفح داخلي (واتساب/تليجرام) والطباعة لتحميل الـ PDF بتكون مقفولة فيه. افتح الصفحة في <b>Chrome</b> أو <b>Safari</b> عشان كل المميزات تشتغل 100%.</span>
+    <button type="button" id="btn-copy-link">📋 نسخ الرابط لفتحه في المتصفح</button>
+  </div>
+
+  <header class="top">
+    <div class="brand" id="brand-trigger" title="MIA Study Pro">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.2-6.5L13.5 19l2.7-7H21"/><circle cx="19.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="brand-text">
+        <b>MIA STUDY</b>
+        <span id="top-subtitle">استوديو المحاضرات</span>
+      </span>
+    </div>
+
+    <nav id="world-switcher" class="world-switcher" aria-label="التبديل السريع بين الأدوات" hidden></nav>
+
+    <div class="top-btns">
+      <button id="btn-back-hub" class="top-btn top-btn-back" type="button" hidden>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <span>كل الأدوات</span>
+      </button>
+      <button id="btn-open-vocab" class="top-btn" type="button" hidden>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+        <span>المصطلحات</span>
+      </button>
+      <button id="go-library" class="top-btn" type="button">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6"/></svg></span>
+        <span>محاضراتي</span>
+        <span id="lib-count-badge" class="lib-count-badge" hidden>0</span>
+      </button>
+      <button id="btn-cost-ledger" class="top-btn cost-top-btn dev-only dev-inline" type="button" title="تفاصيل حساب التكلفة والاستهلاك لكل أداة">💰 $0.0000</button>
+      <button id="btn-settings" class="top-btn dev-only dev-inline" type="button" title="إعدادات الاتصال والمطور">⚙️</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- SECURE SETTINGS & DEVELOPER DRAWER (HIDDEN FROM STUDENT FACE BY DEFAULT) -->
+    <section id="settings-panel" class="card" hidden>
+      <div class="row-actions" style="justify-content:space-between; margin-top:0;">
+        <h2 style="margin:0;">⚙️ إعدادات الاتصال الآمن والموديلات</h2>
+        <button type="button" class="link" id="close-settings">إغلاق ✕</button>
+      </div>
+      <p class="hint small">للنشر للطلبة بأمان كامل بدون إظهار أي مفتاح في المتصفح، ضع رابط <b>Cloudflare Worker Proxy</b> بالأسفل. وللتجربة الشخصية على جهازك فقط، يمكنك وضع مفتاح OpenRouter هنا (يُحفظ على متصفحك فقط ولا يوجد أي مفتاح مكشوف في الكود).</p>
+
+      <div>
+        <label for="proxy-url">🛡️ رابط السيرفر الوسيط الآمن (Cloudflare Worker Proxy URL — مُوصى به للنشر)</label>
+        <input id="proxy-url" type="url" dir="ltr" placeholder="https://mia-study-proxy.your-name.workers.dev" />
+      </div>
+
+      <div class="key-row" data-provider="openrouter">
+        <label for="key-openrouter">🔑 أو مفتاح OpenRouter API الشخصي (للتجربة المحلية على جهازك فقط)</label>
+        <div class="field">
+          <input id="key-openrouter" type="password" autocomplete="off" placeholder="sk-or-v1-..." dir="ltr" />
+          <button type="button" class="eye">إظهار</button>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="secondary test-key">اختبر الاتصال واضبط الموديلات</button>
+          <span class="status"></span>
+        </div>
+      </div>
+
+      <label class="check" style="margin-top: 10px;">
+        <input type="checkbox" id="remember-keys" checked />
+        <span>احفظ الإعدادات على هذا الجهاز</span>
+      </label>
+
+      <details class="mini-details" style="margin-top: 10px;">
+        <summary>🛠️ إعدادات المطور والموديلات المتقدمة (اختياري)</summary>
+        <div class="grid3" style="margin-top: 8px;">
+          <div><label for="m-chat">1. الموديل الأساسي (ترجمة + Vision)</label><input id="m-chat" type="text" dir="ltr" /></div>
+          <div><label for="m-vision">2. موديل الأسئلة والامتحانات</label><input id="m-vision" type="text" dir="ltr" /></div>
+          <div><label for="m-backup">3. موديل الشرح العميق والاحتياطي</label><input id="m-backup" type="text" dir="ltr" /></div>
+        </div>
+        <div class="row-actions" style="margin-top: 10px;">
+          <button id="reset-adv" class="secondary" type="button">رجّع الضبط التلقائي للموديلات</button>
+          <span id="dev-session-cost" class="small hint" style="margin:0;"></span>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== ROOM 1 & ROOM 2: HUB (STRICTLY SEPARATED UPLOAD GATE vs TOOL GALLERY) ==================== -->
+    <section id="view-hub" data-active-stage="gate">
+
+      <!-- STAGE A: UPLOAD GATE ONLY (Shown when NO lecture is active — ZERO dead tool cards!) -->
+      <div id="hub-stage-gate" data-stage="gate">
+        <div class="hero">
+          <div class="hero-eyebrow">
+            <span class="ico" style="width:14px;height:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg></span>
+            <span>MIA Study Studio</span>
+          </div>
+          <h1>ابدأ مذاكرة <em>محاضرتك</em></h1>
+          <p>ارفع ملف المحاضرة أو الصق نصها، وهتفتحلك صالة الأدوات فوراً</p>
+        </div>
+
+        <div class="setup-stage-card" style="max-width:660px;margin-top:0;">
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept=".pdf,.pptx,.docx,.txt,.md,image/*" multiple />
+            <span class="drop-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="28" rx="8" fill="currentColor" fill-opacity=".10" stroke="currentColor" stroke-width="2.2"/><path d="M24 30V18m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 34h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".55"/><path d="M37 7l1.3 2.7L41 11l-2.7 1.3L37 15l-1.3-2.7L33 11l2.7-1.3L37 7z" fill="#6366F1"/></svg>
+            </span>
+            <span class="drop-title">اختار ملف المحاضرة أو اسحبه هنا</span>
+            <span class="drop-sub" id="file-info">اضغط للاختيار أو اسحب الملف — بيدعم لحد 1000 صفحة وصور السلايدات</span>
+            <span class="drop-formats">
+              <span class="fmt-chip">PDF</span>
+              <span class="fmt-chip">PowerPoint</span>
+              <span class="fmt-chip">Word</span>
+              <span class="fmt-chip">صور</span>
+              <span class="fmt-chip">TXT</span>
+            </span>
+          </label>
+
+          <div class="paste-trigger-wrap" id="paste-trigger-wrap">
+            <button type="button" class="btn-paste-pill" id="btn-toggle-paste">
+              <span class="ico" style="width:15px;height:15px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg></span>
+              <span>أو الصق نص المحاضرة مباشرة</span>
+            </button>
+          </div>
+
+          <div id="paste-lecture-box" hidden style="margin-top:12px;background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:16px;padding:14px;">
+            <input type="text" id="paste-title" placeholder="عنوان المحاضرة (اختياري)" style="min-height:40px;margin-bottom:8px;font-size:13.5px;" />
+            <textarea id="paste-body" rows="4" placeholder="الصق نص المحاضرة هنا…" style="font-size:13.5px;line-height:1.6;"></textarea>
+            <div class="row-actions" style="margin-top:10px;justify-content:flex-end;">
+              <button type="button" class="secondary" id="btn-cancel-paste" style="min-height:38px;padding:5px 14px;font-size:13px;">إلغاء</button>
+              <button type="button" class="primary" id="btn-submit-paste" style="min-height:38px;padding:5px 18px;font-size:13.5px;">متابعة للأدوات ←</button>
+            </div>
+          </div>
+
+          <p class="error" id="file-error" hidden></p>
+
+          <!-- QUICK 1-TAP RECENT LECTURES (Appears automatically if saved lectures exist) -->
+          <div id="recent-lectures-box" class="recent-lecs-wrap" hidden>
+            <div class="recent-lecs-hdr">
+              <b>أكمِل محاضرة سابقة بضغطة واحدة</b>
+              <button type="button" class="link" id="btn-gate-all-lib" style="font-size:12.5px;padding:2px 6px;">عرض الكل ←</button>
+            </div>
+            <div id="recent-lectures-list" class="recent-lec-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE B: 5-TOOL GALLERY ONLY (Shown ALONE once a lecture is loaded — Upload Gate vanishes 100%!) -->
+      <div id="hub-stage-gallery" data-stage="gallery" hidden>
+        <div id="active-lecture-bar" class="active-lec-bar" style="margin-bottom:16px;">
+          <div class="active-lec-main">
+            <div class="active-lec-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+            </div>
+            <div class="active-lec-info">
+              <div class="active-lec-title" id="active-lec-title">المحاضرة جاهزة</div>
+              <div class="active-lec-meta" id="active-lec-meta">جاهزة للمذاكرة ✓</div>
+            </div>
+          </div>
+          <div class="active-lec-actions">
+            <button type="button" class="btn-change-lec" id="btn-change-lecture">
+              <span class="ico" style="width:14px;height:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg></span>
+              <span>محاضرة أخرى</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="img-reorder-box" hidden style="margin:0 0 14px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;">
+          <div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px;">🖼️ ترتيب الصور المرفوعة:</div>
+          <div id="img-reorder-list" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;"></div>
+        </div>
+
+        <!-- ADMIN-ONLY SCAN DIAGNOSTICS -->
+        <div class="dev-only">
+          <div id="scan-box" class="scan-box" hidden style="margin-bottom:14px;">
+            <div class="scan-head">
+              <span id="scan-title-txt">🛠️ تفاصيل الفحص (وضع المطور)</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span id="scan-perf-pill" class="scan-save-pill" hidden>⚡</span>
+                <span id="scan-ready-pill" class="scan-save-pill">محفوظة</span>
+              </div>
+            </div>
+            <div class="scan-grid">
+              <div class="scan-stat"><div class="scan-stat-num" id="sc-text">0</div><div class="scan-stat-lbl">نصية</div></div>
+              <div class="scan-stat"><div class="scan-stat-num" id="sc-diag">0</div><div class="scan-stat-lbl">رسومات</div></div>
+              <div class="scan-stat"><div class="scan-stat-num" id="sc-img">0</div><div class="scan-stat-lbl">OCR</div></div>
+            </div>
+            <div class="scan-toggle">
+              <label class="check" style="margin:0;font-size:13px;"><input type="checkbox" id="opt-read-diagrams" checked /><span>قراءة الرسومات</span></label>
+              <span id="scan-ignored" class="small hint" style="margin:0;"></span>
+            </div>
+            <div id="hub-range-panel" class="range-panel">
+              <div class="range-top"><b>النطاق</b><span id="hub-range-pill" class="range-focus-pill">الكل</span></div>
+              <div class="range-sizes" id="hub-range-sizes"></div>
+              <div class="range-parts" id="hub-range-parts"></div>
+              <div class="range-inputs">
+                <div><label for="hub-from">من</label><input type="number" id="hub-from" value="1" min="1" /></div>
+                <div><label for="hub-to">إلى</label><input type="number" id="hub-to" value="20" min="1" /></div>
+              </div>
+              <div id="hub-est-cost" class="small hint" style="margin:6px 0 0;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="hub-vocab-strip" class="vocab-strip" hidden style="margin:0 0 16px;">
+          <div>
+            <b>🔊 قاموس مصطلحات المحاضرة</b>
+            <span id="hub-vocab-count">اسمع النطق الطبي الصحيح لكل مصطلح</span>
+          </div>
+          <button type="button" id="hub-open-vocab-btn">افتح القاموس ←</button>
+        </div>
+
+        <div class="tools-grid">
+          <div class="tool-card portal-tm" id="hub-go-tm">
+            <div class="tool-top">
+              <span class="portal-icon-well" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5a2.5 2.5 0 0 0 2.5-2.5v-13Z"/><path d="M7.2 9.5h2.6M8.5 8v5.5M14.5 14.5l1.7-5 1.7 5M15 13h2.4"/></svg>
+              </span>
+              <div class="tool-badges">
+                <span class="tool-saved" id="badge-tm" hidden>✓ جاهز</span>
+                <span class="tool-tag">سلايد بسلايد</span>
+              </div>
+            </div>
+            <div class="tool-title-row"><div class="tool-title">ترجم لي</div><span class="tool-en-sub">Translate Me</span></div>
+            <div class="tool-desc">السلايد الأصلي وترجمته الطبية بالمصري مع نطق الكلمات</div>
+            <span class="portal-cta"><span>افتح</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+          </div>
+
+          <div class="tool-card portal-mc" id="hub-go-mc">
+            <div class="tool-top">
+              <span class="portal-icon-well" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8.5 12 14l10-5.5L12 3Z"/><path d="M6 11v5.2c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8V11"/><path d="M21 9.5V15"/><circle cx="21" cy="16.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <div class="tool-badges">
+                <span class="tool-saved" id="badge-mc" hidden>✓ جاهز</span>
+                <span class="tool-tag">من الصفر</span>
+              </div>
+            </div>
+            <div class="tool-title-row"><div class="tool-title">اشرح لي</div><span class="tool-en-sub">Master Class</span></div>
+            <div class="tool-desc">تأسيس متسلسل وشرح مبسّط بالتشبيهات بطاقة ببطاقة</div>
+            <span class="portal-cta"><span>افتح</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+          </div>
+
+          <div class="tool-card portal-zt" id="hub-go-zt">
+            <div class="tool-top">
+              <span class="portal-icon-well" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c5-1.5 8-5.8 8-12-4.5 0-8 2.2-9.8 5.5"/><path d="M12 20c-5-1.5-8-5.8-8-12 4.5 0 8 2.2 9.8 5.5"/><path d="M12 20V8.5"/><circle cx="12" cy="5.5" r="2" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <div class="tool-badges">
+                <span class="tool-saved" id="badge-zt" hidden>✓ جاهزة</span>
+                <span class="tool-tag">✨ خلاصة + تسميع</span>
+              </div>
+            </div>
+            <div class="tool-title-row"><div class="tool-title">الزتونة</div><span class="tool-en-sub">El-Zatouna</span></div>
+            <div class="tool-desc">خلاصة المحاضرة في محطات مترابطة ومفاتيح الامتحان ووضع التسميع</div>
+            <span class="portal-cta"><span>افتح</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+          </div>
+
+          <div class="tool-card portal-ex" id="hub-go-ex">
+            <div class="tool-top">
+              <span class="portal-icon-well" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6.2v5.4c0 4.9 3.2 8.9 7.5 10.4 4.3-1.5 7.5-5.5 7.5-10.4V6.2L12 3Z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/></svg>
+              </span>
+              <div class="tool-badges">
+                <span class="tool-saved" id="badge-ex" hidden>✓ جاهز</span>
+                <span class="tool-tag">لجنة</span>
+              </div>
+            </div>
+            <div class="tool-title-row"><div class="tool-title">اختبرني</div><span class="tool-en-sub">Test Me</span></div>
+            <div class="tool-desc">أسئلة بمستوى امتحان الكلية مع تحليل إجاباتك ونقاط ضعفك</div>
+            <span class="portal-cta"><span>افتح</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+          </div>
+
+          <div class="tool-card portal-ask" id="hub-go-ask">
+            <div class="tool-top">
+              <span class="portal-icon-well" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20.5l1.6-4.8A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9.5 11.5h5M12 9v5"/></svg>
+              </span>
+              <div class="tool-badges">
+                <span class="tool-saved" id="badge-ask" hidden>✓ محفوظ</span>
+                <span class="tool-tag">صوت وكتابة 🎤</span>
+              </div>
+            </div>
+            <div class="tool-title-row"><div class="tool-title">اسأل دكتورك</div><span class="tool-en-sub">Ask Me</span></div>
+            <div class="tool-desc">اسأل دكتورك الخصوصي بالصوت أو الكتابة في أي جزئية أو رسمة</div>
+            <span class="portal-cta"><span>افتح</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ROOM 3: TRANSLATE ME (3 STRICTLY ISOLATED SCREENS) ==================== -->
+    <section id="job" hidden>
+      <!-- STAGE 1: CLEAN SETUP CARD ONLY -->
+      <div id="tm-stage-setup" data-stage="setup">
+        <div class="setup-stage-card">
+          <div class="setup-badge-row">
+            <span class="setup-world-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5a2.5 2.5 0 0 0 2.5-2.5v-13Z"/><path d="M7.2 9.5h2.6M8.5 8v5.5M14.5 14.5l1.7-5 1.7 5M15 13h2.4"/></svg>
+            </span>
+            <span id="st-cost" class="cost-inline-pill dev-only dev-inline">💰 $0.0000</span>
+          </div>
+          <h2 class="setup-title" id="job-title">ترجم لي</h2>
+          <p class="setup-sub" id="job-sub">اختر الجزء المطلوب ترجمته سطراً بسطر</p>
+
+          <div id="tm-range-panel" class="clean-range-box">
+            <div class="clean-range-head">
+              <b>اختر الجزء</b>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="tm-range-pill" class="range-focus-pill">الكل</span>
+                <button type="button" class="clean-range-custom-toggle" data-toggle-range="tm-range-panel">تحديد صفحات معينة ▾</button>
+              </div>
+            </div>
+            <div class="range-parts" id="tm-range-parts"></div>
+            <div class="range-sizes" id="tm-range-sizes"></div>
+            <div class="range-inputs">
+              <div><label for="tm-from">من سلايد</label><input type="number" id="tm-from" value="1" min="1" /></div>
+              <div><label for="tm-to">إلى سلايد</label><input type="number" id="tm-to" value="20" min="1" /></div>
+            </div>
+          </div>
+
+          <label class="check dev-only" style="margin-top:8px;font-size:12.5px;">
+            <input type="checkbox" id="tm-export-all-done" />
+            <span>تضمين كل السلايدات المترجمة سابقاً</span>
+          </label>
+
+          <p class="error" id="job-error" hidden></p>
+
+          <button id="tm-start-range" class="setup-cta-btn" type="button">
+            <span>ابدأ الترجمة</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <button id="resume" class="secondary" type="button" hidden style="width:100%;margin-top:8px;">استكمال الترجمة المتوقفة</button>
+          <button id="tm-open-existing-btn" class="secondary" type="button" hidden style="width:100%;margin-top:8px;">فتح السلايدات المترجمة فوراً ←</button>
+        </div>
+      </div>
+
+      <!-- STAGE 2: IMMERSIVE LOADING SCREEN ONLY -->
+      <div id="tm-stage-loading" data-stage="loading" hidden>
+        <div id="tm-loader-mount"></div>
+        <div class="dev-only">
+          <div class="progress"><div id="bar"></div></div>
+          <span id="st-count"></span><span id="st-time"></span><span id="st-eta"></span>
+          <p id="job-stage"></p>
+          <button id="pause" type="button" hidden>إيقاف</button>
+        </div>
+      </div>
+
+      <!-- STAGE 3: PURE INTERACTIVE SLIDE READER STUDIO ONLY -->
+      <div id="tm-stage-studio" data-stage="studio" hidden>
+        <div class="studio-top-bar no-print">
+          <div class="studio-bar-right">
+            <span class="studio-pill-counter" id="tm-deck-counter">السلايد 1</span>
+            <button type="button" class="studio-ghost-btn active" id="tm-tab-slides">📖 السلايدات</button>
+            <button type="button" class="studio-ghost-btn" id="tm-tab-quiz">🎯 أسئلة المصطلحات</button>
+            <button type="button" class="studio-ghost-btn" id="tm-edit-setup">⚙️ جزء آخر</button>
+          </div>
+          <div class="studio-bar-left">
+            <button id="btn-tm-vocab" class="studio-ghost-btn" type="button">🔊 القاموس</button>
+            <button id="btn-tm-ask" class="studio-ghost-btn" type="button">🩺 اسأل دكتورك</button>
+            <button id="btn-tm-direct-pdf" class="studio-pdf-btn" type="button">📥 تحميل الكتاب PDF</button>
+            <button id="download" class="studio-ghost-btn dev-only dev-inline" type="button">طباعة</button>
+            <button id="btn-preview" class="studio-ghost-btn dev-only dev-inline" type="button">معاينة A4</button>
+          </div>
+        </div>
+        <div id="ready-banner" hidden></div>
+        <p class="hint small" id="dl-status" style="margin:0 0 8px;text-align:center;"></p>
+
+        <div id="tm-deck-dots" class="deck-dots-bar no-print"></div>
+        <div id="tm-reader-stage" class="no-print"></div>
+        <div id="tm-deck-nav" class="deck-nav-footer no-print">
+          <button type="button" class="deck-nav-btn prev" id="tm-prev-slide">→ السلايد السابق</button>
+          <span class="deck-nav-pos" id="tm-nav-pos">1 / 1</span>
+          <button type="button" class="deck-nav-btn next" id="tm-next-slide">السلايد التالي ←</button>
+        </div>
+
+        <div id="preview-wrap" hidden>
+          <div class="preview-bar">
+            <span id="preview-title">معاينة الكتاب</span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="top-btn" id="preview-dl-btn">📥 PDF</button>
+              <button type="button" class="top-btn" id="preview-close-btn">✕</button>
+            </div>
+          </div>
+          <div id="preview-stage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SAVED LECTURES LIBRARY ==================== -->
+    <section id="library" hidden>
+      <div class="setup-stage-card" style="max-width:740px;">
+        <div class="row-actions" style="justify-content: space-between; margin-top: 0; margin-bottom: 8px;">
+          <h2 style="margin: 0; font-size:21px;">📚 محاضراتي المحفوظة</h2>
+          <button id="new-lecture" class="primary" type="button">+ محاضرة جديدة</button>
+        </div>
+        <div id="lib-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ROOM 4: MASTER CLASS (3 STRICTLY ISOLATED SCREENS + CARD DECK) ==================== -->
+    <section id="view-mc" hidden>
+      <!-- STAGE 1: CLEAN SETUP CARD ONLY -->
+      <div id="mc-stage-setup" data-stage="setup">
+        <div class="setup-stage-card" id="mc-builder-card">
+          <div class="setup-badge-row">
+            <span class="setup-world-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8.5 12 14l10-5.5L12 3Z"/><path d="M6 11v5.2c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8V11"/><path d="M21 9.5V15"/><circle cx="21" cy="16.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span id="mc-cost-pill" class="cost-inline-pill dev-only dev-inline">💰 $0.0000</span>
+              <span id="mc-saved-pill" class="scan-save-pill" hidden>✓ محفوظ</span>
+            </div>
+          </div>
+          <h2 class="setup-title">اشرح لي المحاضرة</h2>
+          <p class="setup-sub">شرح متسلسل بطاقة ببطاقة من التأسيس حتى أسئلة الامتحان</p>
+
+          <div id="mc-range-panel" class="clean-range-box">
+            <div class="clean-range-head">
+              <b>1. اختر الجزء</b>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="mc-range-pill" class="range-focus-pill">الكل</span>
+                <button type="button" class="clean-range-custom-toggle" data-toggle-range="mc-range-panel">تحديد صفحات معينة ▾</button>
+              </div>
+            </div>
+            <div class="range-parts" id="mc-range-parts"></div>
+            <div class="range-sizes" id="mc-range-sizes"></div>
+            <div class="range-inputs">
+              <div><label for="mc-from">من سلايد</label><input type="number" id="mc-from" value="1" min="1" /></div>
+              <div><label for="mc-to">إلى سلايد</label><input type="number" id="mc-to" value="20" min="1" /></div>
+            </div>
+          </div>
+
+          <span class="setup-sec-lbl">2. أسلوب الشرح</span>
+          <div class="choice-cards-2" id="mc-style-pills">
+            <button type="button" class="choice-card mc-style-pill active" data-depth="standard">
+              <b>🌱 تأسيسي من الصفر</b>
+              <span>بسيط وهادئ بالتشبيهات والأمثلة</span>
+            </button>
+            <button type="button" class="choice-card mc-style-pill" data-depth="deep">
+              <b>🔬 تعمّق وميكانيزمات</b>
+              <span>تفصيل العلاقات التشريحية والـ Pathways</span>
+            </button>
+          </div>
+          <input type="hidden" id="mc-depth" value="standard" />
+
+          <details class="mini-details" style="margin-top:12px;">
+            <summary>خيارات إضافية (اللغة أو ملاحظة خاصة)</summary>
+            <div class="row-2col" style="margin-top:8px;">
+              <div class="dev-only">
+                <label>الموديل</label>
+                <select id="mc-model">
+                  <option value="gemini" selected>Gemini 3.8 Flash (الأحدث)</option>
+                  <option value="gpt">GPT-4.1-mini</option>
+                  <option value="claude">Claude Haiku 4.5</option>
+                </select>
+              </div>
+              <div>
+                <label>لغة الشرح</label>
+                <select id="mc-lang">
+                  <option value="eg" selected>عامية مصرية + مصطلحات EN</option>
+                  <option value="msa">عربي فصحى مبسط + مصطلحات EN</option>
+                  <option value="en">Simple Medical English</option>
+                </select>
+              </div>
+              <div>
+                <label>ملاحظة خاصة (اختياري)</label>
+                <input id="mc-notes" type="text" placeholder="مثال: ركّز على الأعصاب والـ Clinical…" />
+              </div>
+            </div>
+          </details>
+
+          <button id="mc-run" class="setup-cta-btn" type="button">
+            <span>ابدأ الشرح</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <button id="mc-open-saved-btn" class="secondary" type="button" hidden style="width:100%;margin-top:8px;">فتح الشرح المحفوظ فوراً ←</button>
+          <button type="button" id="mc-jump-zt" hidden></button>
+        </div>
+      </div>
+
+      <!-- STAGE 2: IMMERSIVE LOADING SCREEN ONLY -->
+      <div id="mc-stage-loading" data-stage="loading" hidden>
+        <div id="mc-loader-mount"></div>
+        <div class="dev-only">
+          <div class="progress"><div id="mc-bar"></div></div>
+          <p id="mc-status"></p>
+          <button id="mc-cancel" type="button" hidden>إيقاف</button>
+        </div>
+      </div>
+
+      <!-- STAGE 3: PURE CARD-BY-CARD DECK STUDIO ONLY -->
+      <div id="mc-stage-studio" data-stage="studio" hidden>
+        <div id="mc-view-bar" class="studio-top-bar no-print">
+          <div class="studio-bar-right">
+            <span class="studio-pill-counter" id="mc-deck-counter">بطاقة التأسيس</span>
+            <button type="button" class="studio-ghost-btn active" id="mc-tab-interactive">🗂️ بطاقات الشرح</button>
+            <button type="button" class="studio-ghost-btn" id="mc-toggle-all-cards">📜 عرض متصل</button>
+            <button type="button" class="studio-ghost-btn" id="mc-tab-pdf">📄 معاينة الملزمة</button>
+            <button type="button" class="studio-ghost-btn" id="mc-edit-setup">⚙️ جزء آخر</button>
+          </div>
+          <div class="studio-bar-left">
+            <button id="mc-direct-pdf" class="studio-pdf-btn" type="button">📥 تحميل الملزمة PDF</button>
+            <button id="mc-download" class="studio-ghost-btn dev-only dev-inline" type="button">طباعة</button>
+          </div>
+        </div>
+        <p class="hint small" id="mc-dl-status" style="margin:0 0 8px;text-align:center;"></p>
+        <div id="mc-qa-strip" hidden></div>
+
+        <div id="mc-deck-dots" class="deck-dots-bar no-print"></div>
+        <div id="mc-interactive-stage" class="no-print"></div>
+        <div id="mc-deck-nav" class="deck-nav-footer no-print">
+          <button type="button" class="deck-nav-btn prev" id="mc-prev-card">→ البطاقة السابقة</button>
+          <span class="deck-nav-pos" id="mc-nav-pos">1 / 1</span>
+          <button type="button" class="deck-nav-btn next" id="mc-next-card">البطاقة التالية ←</button>
+        </div>
+
+        <div id="mc-preview-wrap" class="mc-preview-wrap no-print" hidden>
+          <div class="preview-bar">
+            <span id="mc-preview-title">معاينة ملزمة الـ PDF</span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="top-btn" id="mc-hide-ans">🙈 إخفاء الإجابات</button>
+              <button type="button" class="top-btn" id="mc-preview-dl">📥 طباعة سريعة</button>
+            </div>
+          </div>
+          <div id="mc-preview-stage" class="mc-preview-stage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ROOM 5: EL-ZATOUNA (3 STRICTLY ISOLATED SCREENS + MAGAZINE STUDIO) ==================== -->
+    <section id="view-zt" hidden>
+      <!-- STAGE 1: CLEAN SETUP CARD ONLY -->
+      <div id="zt-stage-setup" data-stage="setup">
+        <div class="setup-stage-card">
+          <div class="setup-badge-row">
+            <span class="setup-world-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c5-1.5 8-5.8 8-12-4.5 0-8 2.2-9.8 5.5"/><path d="M12 20c-5-1.5-8-5.8-8-12 4.5 0 8 2.2 9.8 5.5"/><path d="M12 20V8.5"/><circle cx="12" cy="5.5" r="2" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span id="zt-cost-pill" class="cost-inline-pill dev-only dev-inline">💰 $0.0000</span>
+              <span id="zt-saved-pill" class="scan-save-pill" hidden>✓ محفوظة</span>
+            </div>
+          </div>
+          <h2 class="setup-title">الزتونة</h2>
+          <p class="setup-sub">خلاصة المحاضرة في محطات مترابطة مع تحديد مفاتيح الامتحان</p>
+
+          <div id="zt-range-panel" class="clean-range-box">
+            <div class="clean-range-head">
+              <b>اختر الجزء</b>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="zt-range-pill" class="range-focus-pill">الكل</span>
+                <button type="button" class="clean-range-custom-toggle" data-toggle-range="zt-range-panel">تحديد صفحات معينة ▾</button>
+              </div>
+            </div>
+            <div class="range-parts" id="zt-range-parts"></div>
+            <div class="range-sizes" id="zt-range-sizes"></div>
+            <div class="range-inputs">
+              <div><label for="zt-from">من سلايد</label><input type="number" id="zt-from" value="1" min="1" /></div>
+              <div><label for="zt-to">إلى سلايد</label><input type="number" id="zt-to" value="20" min="1" /></div>
+            </div>
+          </div>
+
+          <button id="zt-run" class="setup-cta-btn" type="button">
+            <span>استخرج الزتونة</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <button id="zt-open-saved-btn" class="secondary" type="button" hidden style="width:100%;margin-top:8px;">فتح الزتونة المحفوظة فوراً ←</button>
+        </div>
+      </div>
+
+      <!-- STAGE 2: IMMERSIVE LOADING SCREEN ONLY -->
+      <div id="zt-stage-loading" data-stage="loading" hidden>
+        <div id="zt-loader-mount"></div>
+        <div class="dev-only">
+          <div class="progress"><div id="zt-bar"></div></div>
+          <p id="zt-status"></p>
+          <button id="zt-cancel" type="button" hidden>إيقاف</button>
+        </div>
+      </div>
+
+      <!-- STAGE 3: PURE MAGAZINE SUMMARY STUDIO ONLY -->
+      <div id="zt-stage-studio" data-stage="studio" hidden>
+        <div id="zt-toolbar" class="studio-top-bar no-print">
+          <div class="studio-bar-right" id="zt-filters">
+            <button type="button" class="studio-ghost-btn zt-fbtn active" data-zf="all">الكل</button>
+            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="exam">🔥 مواضع الأسئلة</button>
+            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="compare">⚖️ التفريقات</button>
+            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="cause_res">⚡ السببيات</button>
+            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="def">📘 التعريفات</button>
+          </div>
+          <div class="studio-bar-left">
+            <button type="button" class="studio-ghost-btn" id="zt-occlude-btn">🙈 وضع التسميع</button>
+            <button type="button" class="studio-ghost-btn" id="zt-edit-setup">⚙️ جزء آخر</button>
+            <button type="button" class="studio-pdf-btn" id="zt-direct-pdf">📥 تحميل PDF</button>
+            <button type="button" class="studio-ghost-btn dev-only dev-inline" id="zt-print-btn">طباعة</button>
+          </div>
+        </div>
+        <p class="hint small" id="zt-dl-status" style="margin:0 0 8px;text-align:center;"></p>
+        <div id="zt-qa-strip" hidden></div>
+
+        <div id="zt-station-dots" class="deck-dots-bar no-print"></div>
+        <div id="zt-stage" class="no-print"></div>
+        <div id="zt-deck-nav" class="deck-nav-footer no-print" hidden>
+          <button type="button" class="deck-nav-btn prev" id="zt-prev-sec">→ المحطة السابقة</button>
+          <span class="deck-nav-pos" id="zt-nav-pos">1 / 1</span>
+          <button type="button" class="deck-nav-btn next" id="zt-next-sec">المحطة التالية ←</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ROOM 6: TEST ME PRO (3 STRICTLY ISOLATED SCREENS + EXAM ARENA) ==================== -->
+    <section id="view-ex" hidden>
+      <!-- STAGE 1: CLEAN 3-CHOICE SETUP CARD ONLY -->
+      <div id="ex-stage-setup" data-stage="setup">
+        <div class="setup-stage-card" id="ex-builder">
+          <div class="setup-badge-row">
+            <span class="setup-world-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6.2v5.4c0 4.9 3.2 8.9 7.5 10.4 4.3-1.5 7.5-5.5 7.5-10.4V6.2L12 3Z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/></svg>
+            </span>
+            <span id="ex-cost-pill" class="cost-inline-pill dev-only dev-inline">💰 $0.0000</span>
+          </div>
+          <h2 class="setup-title">اختبرني</h2>
+          <p class="setup-sub">اختبر استيعابك بأسئلة مصممة على غرار امتحانات الكلية</p>
+
+          <div id="ex-resume-banner" class="resume-banner" hidden>
+            <span id="ex-resume-txt">⚡ لديك امتحان قيد الحل محفوظ</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="primary" id="ex-resume-btn" style="min-height:36px;padding:6px 14px;font-size:12.5px;">استكمال ←</button>
+              <button type="button" class="secondary" id="ex-discard-btn" style="min-height:36px;padding:6px 12px;font-size:12px;">امتحان جديد</button>
+            </div>
+          </div>
+
+          <div id="ex-range-panel" class="clean-range-box">
+            <div class="clean-range-head">
+              <b>1. اختر الجزء</b>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="ex-range-pill" class="range-focus-pill">الكل</span>
+                <button type="button" class="clean-range-custom-toggle" data-toggle-range="ex-range-panel">تحديد صفحات معينة ▾</button>
+              </div>
+            </div>
+            <div class="range-parts" id="ex-range-parts"></div>
+            <div class="range-sizes" id="ex-range-sizes"></div>
+            <div class="range-inputs">
+              <div><label for="ex-from">من سلايد</label><input type="number" id="ex-from" value="1" min="1" /></div>
+              <div><label for="ex-to">إلى سلايد</label><input type="number" id="ex-to" value="20" min="1" /></div>
+            </div>
+          </div>
+
+          <span class="setup-sec-lbl">2. عدد الأسئلة</span>
+          <div class="ex-chips" id="ex-count-chips">
+            <button type="button" class="ex-chip" data-val="5">5 أسئلة</button>
+            <button type="button" class="ex-chip active" data-val="10">10 أسئلة</button>
+            <button type="button" class="ex-chip" data-val="15">15 سؤال</button>
+            <button type="button" class="ex-chip" data-val="20">20 سؤال</button>
+            <button type="button" class="ex-chip" data-val="30">30 سؤال</button>
+          </div>
+          <input type="hidden" id="ex-count" value="10" />
+          <input type="hidden" id="ex-mode" value="custom" />
+
+          <span class="setup-sec-lbl">3. نظام الحل</span>
+          <div class="choice-cards-2" id="ex-style-cards">
+            <button type="button" class="choice-card active" id="ex-style-exam" data-fb="end" data-tmr="auto">
+              <b>🎓 لجنة امتحان بتايمر</b>
+              <span>التصحيح والدرجة بعد تسليم اللجنة</span>
+            </button>
+            <button type="button" class="choice-card" id="ex-style-tutor" data-fb="instant" data-tmr="none">
+              <b>💡 تدريب فوري</b>
+              <span>اعرف الصح وتفسيره بعد كل سؤال مباشرة</span>
+            </button>
+          </div>
+
+          <details class="mini-details" style="margin-top:12px;">
+            <summary>خيارات متقدمة (نوع الأسئلة والصعوبة والوقت)</summary>
+            <div id="ex-custom-panel" style="margin-top:8px;">
+              <div class="row-2col">
+                <div>
+                  <label>طبيعة الأسئلة</label>
+                  <select id="ex-type">
+                    <option value="smart_mix">ميكس شامل (فهم + حالات + تركات)</option>
+                    <option value="practical_images">عملي ورسومات المحاضرة</option>
+                    <option value="clinical_cases">حالات إكلينيكية (Cases)</option>
+                    <option value="mcq_direct">اختيار من متعدد مباشر</option>
+                    <option value="traps_tf">صح وغلط + تركات EXCEPT</option>
+                  </select>
+                </div>
+                <div>
+                  <label>درجة الصعوبة</label>
+                  <select id="ex-diff">
+                    <option value="سهل (تثبيت ومباشر)">سهل (مراجعة أولى)</option>
+                    <option value="متوسط (مستوى امتحان الكلية)" selected>متوسط (مستوى الكلية)</option>
+                    <option value="صعب (ربط وتفكير إكلينيكي عالي)">صعب (تفكير إكلينيكي عالي)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row-2col" style="margin-top:6px;">
+                <div>
+                  <label>وقت ظهور الإجابة</label>
+                  <select id="ex-feedback">
+                    <option value="end" selected>بعد التسليم</option>
+                    <option value="instant">فوري بعد كل سؤال</option>
+                  </select>
+                </div>
+                <div>
+                  <label>المؤقت</label>
+                  <select id="ex-timer-mode">
+                    <option value="auto" selected>دقيقة لكل سؤال</option>
+                    <option value="none">بدون مؤقت</option>
+                    <option value="custom">تحديد يدوي</option>
+                  </select>
+                </div>
+              </div>
+              <div id="ex-custom-mins-wrap" hidden style="margin-top:6px;">
+                <label>مدة الامتحان بالدقائق</label>
+                <input type="number" id="ex-custom-mins" value="15" min="1" max="120" />
+              </div>
+              <label class="check" style="margin-top:8px;font-size:13px;">
+                <input type="checkbox" id="ex-allow-tr" checked />
+                <span>تفعيل مساعدة النطق وترجمة رأس السؤال أثناء الحل</span>
+              </label>
+            </div>
+            <div id="ex-auto-panel" hidden>
+              <div id="ex-auto-summary"></div>
+              <select id="ex-auto-timer"><option value="auto" selected>auto</option><option value="none">none</option></select>
+            </div>
+            <button type="button" id="ex-tab-auto" hidden></button>
+            <button type="button" id="ex-tab-custom" hidden></button>
+          </details>
+
+          <button id="ex-run" class="setup-cta-btn" type="button">
+            <span>ابدأ الامتحان</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          </button>
+          <button id="ex-open-saved-report-btn" class="secondary" type="button" hidden style="width:100%;margin-top:8px;">عرض نتيجة امتحاني السابق ←</button>
+        </div>
+      </div>
+
+      <!-- STAGE 2: IMMERSIVE LOADING SCREEN ONLY -->
+      <div id="ex-stage-loading" data-stage="loading" hidden>
+        <div id="ex-loader-mount"></div>
+        <div class="dev-only">
+          <div class="progress"><div id="ex-bar"></div></div>
+          <p id="ex-status"></p>
+          <button id="ex-cancel" type="button" hidden>إلغاء</button>
+        </div>
+      </div>
+
+      <!-- STAGE 3: PURE EXAM RESULTS & REVIEW STUDIO ONLY -->
+      <div id="ex-stage-studio" data-stage="studio" hidden>
+        <div class="studio-top-bar no-print">
+          <div class="studio-bar-right">
+            <span class="studio-pill-counter">📊 نتيجة الامتحان ومراجعة الإجابات</span>
+            <button type="button" class="studio-ghost-btn" id="ex-new-exam-btn">⚙️ امتحان جديد</button>
+          </div>
+          <div class="studio-bar-left">
+            <button type="button" class="studio-pdf-btn" id="ex-studio-pdf-btn">📥 تحميل الامتحان PDF</button>
+          </div>
+        </div>
+        <div id="ex-report"></div>
+        <div id="ex-output"></div>
+      </div>
+
+      <!-- FULL-SCREEN FOCUSED EXAM ARENA -->
+      <div id="ex-fs" class="ex-fs no-print" hidden>
+        <div class="ex-fs-top">
+          <div class="ex-fs-top-right">
+            <button type="button" class="top-btn" id="ex-fs-exit">✕ خروج مؤقت</button>
+            <span id="ex-fs-counter" class="ex-fs-counter">1 / 10</span>
+          </div>
+          <div class="ex-fs-top-left">
+            <span id="ex-fs-timer" class="ex-timer-pill" hidden>⏱️ 10:00</span>
+            <button type="button" class="primary" id="ex-fs-submit" style="min-height:36px; padding:6px 16px; font-size:13px;">تسليم اللجنة ✓</button>
+          </div>
+        </div>
+        <div class="ex-fs-prog-bar"><div id="ex-fs-prog-fill"></div></div>
+        <div class="ex-fs-body">
+          <div id="ex-fs-card" class="ex-fs-card"></div>
+        </div>
+        <div class="ex-fs-nav">
+          <button type="button" class="secondary" id="ex-fs-prev">→ السؤال السابق</button>
+          <button type="button" class="secondary" id="ex-fs-map-btn">خريطة الأسئلة</button>
+          <button type="button" class="primary" id="ex-fs-next">السؤال التالي ←</button>
+        </div>
+      </div>
+
+      <div id="ex-map-drawer" class="ex-map-drawer no-print" hidden>
+        <div class="ex-map-sheet">
+          <div class="row-actions" style="justify-content:space-between; margin:0;">
+            <b style="color:var(--navy); font-size:15px;">خريطة الأسئلة</b>
+            <button type="button" class="link" id="ex-map-close">إغلاق ✕</button>
+          </div>
+          <div id="ex-map-grid" class="ex-map-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ROOM 7: ASK ME PRO (CLEAN CLINICAL TEAL CHAT STUDIO) ==================== -->
+    <section id="view-ask" hidden>
+      <div class="ask-ws">
+        <div class="ask-main">
+          <div class="ask-topbar">
+            <div class="ask-doc-badge">
+              <div class="ask-avatar">🩺</div>
+              <div class="ask-doc-info">
+                <b id="ask-doc-title">دكتورك الخصوصي</b>
+                <span id="ask-status">جاهز لأي سؤال في المحاضرة</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+              <span id="ask-cost-pill" class="cost-inline-pill on-dark dev-only dev-inline">💰 &#x2066;$0.0000&#x2069;</span>
+              <button type="button" class="ask-top-btn" id="ask-toggle-slides">📑 السلايدات</button>
+              <button id="ask-reset" class="ask-top-btn danger-soft" type="button">محادثة جديدة</button>
+            </div>
+          </div>
+
+          <div class="ask-scroll" id="chat-scroll">
+            <div id="ask-welcome" class="ask-welcome">
+              <div class="ask-welcome-icon">🩺</div>
+              <h3 id="ask-welcome-h">تحب نبدأ منين في المحاضرة؟</h3>
+              <p>اسألني بصوتك أو بالكتابة في أي فكرة أو رسمة وهبسطهالك فوراً</p>
+              <div class="ask-starters">
+                <button type="button" class="ask-starter qchip" data-q="ابدأ معايا بأول فكرة طبية حقيقية في المحاضرة دي ببساطة بالمصري في نقط قصيرة، واسألني بعدها نكمل إزاي">
+                  <b>🌱 ابدأ معايا أول فكرة خطوة بخطوة</b>
+                </button>
+                <button type="button" class="ask-starter qchip" data-q="اعملّي خريطة سريعة ومنظمة لأقسام المحاضرة دي في نقط مختصرة عشان أعرف هي بتدور حوالين إيه">
+                  <b>🗺️ خريطة سريعة تلمّ المحاضرة</b>
+                </button>
+                <button type="button" class="ask-starter qchip" data-q="إيه أهم 5 تركات بيسألوا فيهم MCQ في المحاضرة دي؟ قولهالي بشكل مركز وواضح">
+                  <b>🎯 أهم 5 تركات في الامتحان</b>
+                </button>
+                <button type="button" class="ask-starter qchip" data-q="اسألني سؤال شفوي واحد خفيف من أول موضوع طبي في المحاضرة، واستناني أجاوبك الأول!">
+                  <b>🧠 اختبرني سؤال وجواب</b>
+                </button>
+              </div>
+            </div>
+
+            <div class="ask-thread" id="chat-box"></div>
+          </div>
+
+          <div class="ask-composer-wrap">
+            <div class="ask-composer-inner" id="ask-composer-box">
+              <div id="ask-voice-bar" class="ask-voice-bar" hidden>
+                <div class="ask-voice-status">
+                  <span class="voice-dot"></span>
+                  <span class="voice-waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                  <span class="voice-timer" id="ask-voice-timer">00:00</span>
+                  <span id="ask-voice-hint">جاري الاستماع…</span>
+                </div>
+                <div class="ask-voice-actions">
+                  <button type="button" class="voice-act-btn voice-act-done" id="ask-voice-done">✓ مراجعة</button>
+                  <button type="button" class="voice-act-btn voice-act-send" id="ask-voice-send">إرسال ←</button>
+                  <button type="button" class="voice-act-btn voice-act-cancel" id="ask-voice-cancel">إلغاء</button>
+                </div>
+              </div>
+
+              <div id="ask-att-bar" class="ask-att-bar" hidden></div>
+              <div class="ask-composer-row">
+                <button type="button" class="ask-icon-btn" id="ask-attach-slide-btn" title="تحديد سلايد">📑</button>
+                <label class="ask-icon-btn" title="إرفاق صورة">
+                  📷
+                  <input type="file" id="ask-img-input" accept="image/*" hidden />
+                </label>
+                <button id="mic-btn" class="ask-icon-btn" type="button" title="تسجيل صوتي">🎤</button>
+                <textarea id="chat-input" class="ask-textarea" rows="1" placeholder="اكتب سؤالك لدكتورك أو اضغط 🎤 للتحدث…"></textarea>
+                <button id="send-btn" class="ask-send-btn" type="button">إرسال</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside id="ask-slide-pane" class="ask-side" hidden>
+          <div class="ask-side-top">
+            <b style="color:#0F172A;font-size:14px;">📑 السلايدات</b>
+            <button type="button" class="ask-top-btn" id="ask-side-close" style="min-height:28px;padding:3px 9px;font-size:12px;">✕</button>
+          </div>
+          <div class="ask-side-body">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="secondary" id="ask-sl-prev" style="min-height:36px;padding:4px 10px;">→</button>
+              <select id="ask-sl-select" style="min-height:36px;padding:4px 8px;font-size:13px;font-weight:700;"></select>
+              <button type="button" class="secondary" id="ask-sl-next" style="min-height:36px;padding:4px 10px;">←</button>
+            </div>
+            <div class="ask-slide-img-wrap" id="ask-sl-img-box">
+              <img id="ask-sl-img" alt="Slide preview" />
+            </div>
+            <button type="button" class="primary" id="ask-explain-this-slide" style="min-height:40px;font-size:13.5px;">🩺 اشرحلي السلايد ده</button>
+            <div class="ask-slide-txt" id="ask-sl-txt"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- INTERACTIVE MEDICAL VOCABULARY & PRONUNCIATION FLASHCARDS MODAL -->
+  <div id="vocab-modal" class="vocab-modal no-print" hidden>
+    <div class="vocab-sheet">
+      <div class="row-actions" style="justify-content:space-between; margin:0;">
+        <h2 style="margin:0; font-size:17.5px; color:var(--navy);">🔊 قاموس ونطق مصطلحات المحاضرة</h2>
+        <button type="button" class="link" id="vocab-close">إغلاق ✕</button>
+      </div>
+      <div id="vocab-fc" class="vocab-flashcard">
+        <div class="vocab-fc-en" id="vfc-en">Medical Term</div>
+        <div class="vocab-fc-ar" id="vfc-ar" hidden>المعنى بالعربي</div>
+        <div class="vocab-fc-hint" id="vfc-hint">اضغط على الكارت لإظهار المعنى · أو اضغط 🔊 لسماع النطق الطبي</div>
+      </div>
+      <div class="row-actions" style="justify-content:space-between; margin:0;">
+        <button type="button" class="secondary" id="vfc-prev" style="min-height:38px;padding:6px 14px;">⇨ السابق</button>
+        <button type="button" class="primary" id="vfc-speak" style="min-height:38px;padding:6px 18px;">🔊 اسمع النطق</button>
+        <button type="button" class="secondary" id="vfc-next" style="min-height:38px;padding:6px 14px;">التالي ⇦</button>
+      </div>
+      <input type="text" id="vocab-search" placeholder="🔍 ابحث عن مصطلح بالإنجليزي أو بالعربي…" style="min-height:38px;" />
+      <div id="vocab-list" class="vocab-list"></div>
+    </div>
+  </div>
+
+  <div id="print-book" aria-hidden="true"></div>
+  <div id="mc-print-book" aria-hidden="true"></div>
+  <div id="zt-print-book" aria-hidden="true"></div>
+  <div id="ex-print-book" aria-hidden="true"></div>
+
+  <!-- DETAILED LIVE COST & OPENROUTER BALANCE MODAL -->
+  <div id="cost-modal" class="vocab-modal no-print" hidden>
+    <div class="vocab-sheet" style="max-width:700px;">
+      <div class="row-actions" style="justify-content:space-between; margin:0;">
+        <h2 style="margin:0; font-size:18px; color:var(--navy);">💰 لوحة حساب التكلفة التفصيلية لكل أداة</h2>
+        <button type="button" class="link" id="cost-close">إغلاق ✕</button>
+      </div>
+      <div id="cost-key-box" style="background:#EEF8FA;border:1px solid #C2E4EC;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <b style="color:var(--navy);font-size:14px;">🔑 رصيد واستهلاك مفتاح OpenRouter الكلي</b>
+          <div id="cost-key-info" style="font-size:13px;color:var(--muted);margin-top:2px;">اضغط «تحديث من OpenRouter» لمعرفة المسحوب والمتبقي على المفتاح</div>
+        </div>
+        <button type="button" class="secondary" id="cost-refresh-key" style="min-height:36px;padding:5px 12px;font-size:12.5px;">🔄 تحديث الرصيد</button>
+      </div>
+
+      <div class="cost-grid" id="cost-summary-grid"></div>
+
+      <div class="row-actions" style="justify-content:space-between;margin:2px 0;">
+        <b style="font-size:13.5px;color:var(--navy);">📋 سجل العمليات الحي (آخر الطلبات بالتفصيل والموديل والتكلفة):</b>
+        <button type="button" class="danger" id="cost-reset-btn" style="min-height:32px;padding:4px 10px;font-size:12px;">🧹 تصفير عداد الجلسة</button>
+      </div>
+      <div class="cost-log" id="cost-log-list"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING QUICK-SUMMON PILL + IN-PLACE CONTEXTUAL DOCTOR DRAWER (INSIDE TRANSLATE ME & MASTER CLASS!) -->
+  <button type="button" id="fab-inline-ask" class="fab-inline-ask no-print" hidden title="استدعِ دكتورك ليشرحلك السلايد أو الجزئية اللي قدامك فوراً بدون الخروج من مكانك">
+    🩺 اسأل دكتورك هنا
+  </button>
+
+  <aside id="inline-ask-drawer" class="iask-drawer no-print" hidden>
+    <div class="iask-modal-card">
+      <div class="iask-head">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+          <div class="ask-avatar" style="width:34px;height:34px;font-size:17px;">🩺</div>
+          <div style="min-width:0;">
+            <b style="display:block;font-size:14.5px;color:#0F172A;">د. ميا — تبسيط فوري</b>
+            <span id="iask-status" style="font-size:11.8px;color:#475569;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">اختار السلايد واسأل براحتك من غير ما تخرج</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+          <button type="button" class="ask-top-btn" id="iask-open-full" style="min-height:30px;padding:3px 9px;font-size:11.5px;" title="افتح المحادثة في شاشة الشات الكاملة">↗ شاشة كاملة</button>
+          <button type="button" class="ask-top-btn danger-soft" id="iask-close" style="min-height:30px;padding:3px 10px;font-size:12.5px;">✕</button>
+        </div>
+      </div>
+
+      <div class="iask-ctx-bar">
+        <div class="iask-ctx-row">
+          <span style="font-size:12px;font-weight:800;color:#0F172A;white-space:nowrap;">📌 السلايد:</span>
+          <select id="iask-slide-select"></select>
+          <button type="button" class="secondary" id="iask-toggle-thumb" style="min-height:32px;padding:3px 10px;font-size:11.8px;white-space:nowrap;">🖼️ عرض الصورة</button>
+        </div>
+        <div id="iask-thumb-wrap" class="iask-thumb-box" hidden>
+          <img id="iask-thumb-img" alt="Slide" />
+        </div>
+        <div class="iask-qchips">
+          <button type="button" class="iask-qchip" data-iq="بسطلي السلايد ده بالمصري بمثال سهل في سطور قليلة">💡 بسطلي السلايد</button>
+          <button type="button" class="iask-qchip" data-iq="إيه مفتاح حل السؤال أو التركة اللي بتيجي في الامتحان على السلايد ده؟">🔑 تركة الامتحان</button>
+          <button type="button" class="iask-qchip" data-iq="اشرحلي الرسمة والأسهم والعلاقات الموجودة في السلايد ده ببساطة">🖼️ اشرح الرسمة</button>
+          <button type="button" class="iask-qchip" data-iq="اسألني سؤال MCQ واحد سريع على السلايد ده واستناني أجاوبك!">📝 اختبرني سريعاً</button>
+        </div>
+      </div>
+
+      <div class="iask-body" id="iask-messages"></div>
+
+      <div class="iask-foot">
+        <div class="iask-input-row">
+          <button type="button" class="ask-icon-btn" id="iask-mic-btn" style="width:34px;height:34px;font-size:15px;" title="اسأل بصوتك">🎤</button>
+          <textarea id="iask-input" rows="1" placeholder="اسأل في أي كلمة أو فكرة هنا وهبسطهالك فوراً…"></textarea>
+          <button type="button" class="ask-send-btn" id="iask-send-btn" style="height:34px;padding:0 14px;font-size:13px;">إرسال</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <footer>Medical Intelligence Academy · MIA Study</footer>
+
+<script type="module">
+  import {
+    $, el, MAX_MB, DEFAULT_PROXY_URL, DEFAULT_KEYS, DEFAULT_SETTINGS,
+    safeLS, safeSS, toast, sha256, fastBlobFingerprint, isInAppWebView
+  } from "./src/core/dom-utils.js";
+  import { norm } from "./src/core/text-bidi.js";
+  import { speakEn, makeSpkBtn, prewarmSpeechVoices } from "./src/core/speech.js";
+  import {
+    resetCostLedger, refreshCostBadgesUI, renderCostModalContent, setCurrentJobCostGetter
+  } from "./src/core/cost-ledger.js";
+  import { store, setPdfContextGetter } from "./src/core/storage.js";
+  import {
+    KEY_STORE, hasApiAccess, requireApiAccess, ensureLiveModels, resetLiveModels, PROVIDERS
+  } from "./src/core/ai-client.js";
+  import {
+    analyzeDocument, computeSummary, imageFileToJpeg, renderSyntheticSlideCard,
+    parsePptxBytes, parseDocxBytes, parsePlainTextToPages
+  } from "./src/core/doc-extractor.js";
+  import { configureVisionOcr, revokeUrls, getSlideImageUrl } from "./src/core/vision-ocr.js";
+  import { setStage, initAdminStealthMode, initWorldSwitcher, setActiveWorld } from "./src/core/studio-ui.js";
+  import { appState, createToolAbortController, abortActiveTool } from "./src/state.js";
+  import { initTranslateMeTool } from "./src/tools/translate-me/view.js";
+  import { initMasterClassTool } from "./src/tools/master-class/view.js";
+  import { initZatounaTool } from "./src/tools/zatouna/view.js";
+  import { initTestMeTool } from "./src/tools/test-me/view.js";
+  import { initAskMeTool } from "./src/tools/ask-me/view.js";
+
+  if (window.pdfjsLib) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  setCurrentJobCostGetter(() => (appState.current?.job?.usage || []).reduce((a, u) => a + (Number(u.cost) || 0), 0));
+  setPdfContextGetter(() => ({ picked: appState.picked, current: appState.current }));
+  configureVisionOcr({ getPicked: () => appState.picked, getSettings: () => getSettings() });
+
+  let translateMeTool, masterClassTool, zatounaTool, testMeTool, askMeTool;
+
+  if (isInAppWebView() && $("#webview-banner")) $("#webview-banner").hidden = false;
+  if ($("#btn-copy-link")) {
+    $("#btn-copy-link").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        toast("✓ تم نسخ الرابط — افتح Chrome أو Safari واعمل لصق (Paste)");
+      } catch {
+        toast("اضغط الثلاث نقاط (⋮) أعلى الشاشة واختار «فتح في المتصفح / Open in Browser»", "warn", 5000);
+      }
+    };
+  }
+
+  // ==================== 8. SETTINGS, VOCAB FLASHCARDS MODAL & UNIFIED HUB ====================
+  function loadKeys() {
+    $("#remember-keys").checked = safeLS.get("mia-remember") !== "0";
+    $("#proxy-url").value = KEY_STORE().get("mia-proxy-url") || DEFAULT_PROXY_URL;
+    $("#key-openrouter").value = KEY_STORE().get("mia-key-openrouter") || DEFAULT_KEYS.openrouter;
+  }
+  function saveKeys() {
+    const rem = $("#remember-keys").checked;
+    safeLS.set("mia-remember", rem ? "1" : "0");
+    const kVal = $("#key-openrouter").value.trim();
+    const pVal = $("#proxy-url").value.trim();
+    safeLS.del("mia-key-openrouter"); safeSS.del("mia-key-openrouter");
+    safeLS.del("mia-proxy-url"); safeSS.del("mia-proxy-url");
+    if (kVal) (rem ? safeLS : safeSS).set("mia-key-openrouter", kVal);
+    if (pVal) (rem ? safeLS : safeSS).set("mia-proxy-url", pVal);
+  }
+  function getSettings() {
+    const s = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    const mChat = $("#m-chat").value.trim() || safeLS.get("mia-v18-or-chat");
+    const mVis = $("#m-vision").value.trim() || safeLS.get("mia-v18-or-vision");
+    const mBack = $("#m-backup").value.trim() || safeLS.get("mia-v18-or-backup");
+    if (mChat) s.lanes[0].model = mChat;
+    if (mVis) s.lanes[1].model = mVis;
+    if (mBack) s.lanes[2].model = mBack;
+    return s;
+  }
+  function loadAdv() {
+    let savedChat = safeLS.get("mia-v18-or-chat") || "";
+    // Auto-upgrade retired Gemini 2.5 Flash default to live Gemini 3.8 Flash!
+    if (/^google\/gemini-2\.5-flash$/i.test(savedChat)) {
+      savedChat = DEFAULT_SETTINGS.lanes[0].model;
+      safeLS.set("mia-v18-or-chat", savedChat);
+    }
+    $("#m-chat").value = savedChat || DEFAULT_SETTINGS.lanes[0].model;
+    $("#m-vision").value = safeLS.get("mia-v18-or-vision") || DEFAULT_SETTINGS.lanes[1].model;
+    $("#m-backup").value = safeLS.get("mia-v18-or-backup") || DEFAULT_SETTINGS.lanes[2].model;
+  }
+  $("#m-chat").onchange = () => safeLS.set("mia-v18-or-chat", $("#m-chat").value.trim());
+  $("#m-vision").onchange = () => safeLS.set("mia-v18-or-vision", $("#m-vision").value.trim());
+  $("#m-backup").onchange = () => safeLS.set("mia-v18-or-backup", $("#m-backup").value.trim());
+  $("#proxy-url").oninput = () => { saveKeys(); resetLiveModels(); };
+  $("#reset-adv").onclick = async () => {
+    ["mia-v18-or-chat", "mia-v18-or-backup", "mia-v18-or-vision"].forEach(k => safeLS.del(k));
+    resetLiveModels();
+    loadAdv();
+    if (hasApiAccess()) {
+      await ensureLiveModels(true);
+      toast("✓ تم ضبط أحدث الموديلات تلقائياً");
+    }
+  };
+  $("#remember-keys").onchange = saveKeys;
+  $("#btn-settings").onclick = () => { $("#settings-panel").hidden = !$("#settings-panel").hidden; };
+  $("#close-settings").onclick = () => { $("#settings-panel").hidden = true; };
+
+  for (const row of document.querySelectorAll(".key-row")) {
+    const inp = row.querySelector("input"), st = row.querySelector(".status");
+    row.querySelector(".eye").onclick = e => { const show = inp.type === "password"; inp.type = show ? "text" : "password"; e.target.textContent = show ? "إخفاء" : "إظهار"; };
+    inp.oninput = () => { st.textContent = ""; saveKeys(); resetLiveModels(); };
+    row.querySelector(".test-key").onclick = async e => {
+      saveKeys();
+      if (!hasApiAccess()) { st.textContent = "اكتب رابط الـ Proxy أو المفتاح الأول"; st.className = "status bad"; return; }
+      e.target.disabled = true; st.textContent = "بنختبر المفتاح والرصيد فعلياً…"; st.className = "status";
+      try {
+        const res = await PROVIDERS.openrouter.check();
+        const kd = res?.keyData;
+        const usageInfo = kd
+          ? ` · مسحوب من المفتاح: $${Number(kd.usage || 0).toFixed(4)}` + (kd.limit_remaining != null ? ` · متبقي: $${Number(kd.limit_remaining).toFixed(4)}` : " · بدون حد أقصى")
+          : "";
+        st.textContent = `✓ متصل وشغال فعلياً (${(res?.models?.chat || "gemini-3.8-flash").split("/").pop()})${usageInfo}`;
+        st.className = "status ok";
+      } catch (err) {
+        st.textContent = `❌ ${err.message || "فشل الاتصال"}`;
+        st.className = "status bad";
+      } finally { e.target.disabled = false; }
+    };
+  }
+
+  // Cost Ledger Modal Wiring
+  async function refreshOpenRouterKeyInfoUI() {
+    const infoEl = $("#cost-key-info");
+    if (!infoEl) return;
+    if (!hasApiAccess()) { infoEl.textContent = "لم يتم إدخال مفتاح بعد في الإعدادات ⚙️"; return; }
+    infoEl.textContent = "جاري قراءة الرصيد من OpenRouter…";
+    try {
+      const kd = await PROVIDERS.openrouter.fetchKeyBalance();
+      if (!kd) { infoEl.textContent = "متصل عبر السيرفر الوسيط الآمن (Proxy)"; return; }
+      const used = Number(kd.usage || 0).toFixed(4);
+      const rem = kd.limit_remaining != null ? `$${Number(kd.limit_remaining).toFixed(4)}` : "غير محدود (مرتبط برصيد الحساب)";
+      infoEl.innerHTML = `إجمالي المسحوب على هذا المفتاح: <b style="color:var(--navy);direction:ltr;display:inline-block;">$${used}</b> · المتبقي في حد المفتاح: <b style="color:var(--ok);direction:ltr;display:inline-block;">${rem}</b>`;
+    } catch (e) {
+      infoEl.textContent = "تعذّر قراءة الرصيد: " + (e.message || "");
+    }
+  }
+  $("#btn-cost-ledger").onclick = () => {
+    renderCostModalContent();
+    $("#cost-modal").hidden = false;
+    refreshOpenRouterKeyInfoUI();
+  };
+  $("#cost-close").onclick = () => { $("#cost-modal").hidden = true; };
+  $("#cost-modal").onclick = e => { if (e.target.id === "cost-modal") $("#cost-modal").hidden = true; };
+  $("#cost-refresh-key").onclick = refreshOpenRouterKeyInfoUI;
+  $("#cost-reset-btn").onclick = () => {
+    if (!confirm("تصفر عداد تكلفة الجلسة الحالية على جهازك؟")) return;
+    resetCostLedger();
+    toast("✓ تم تصفير عداد الجلسة");
+  };
+
+  // Interactive Medical Vocabulary & Pronunciation Flashcards Modal
+  let VOCAB_TERMS = [], VOCAB_IDX = 0;
+  async function refreshVocabAvailability() {
+    VOCAB_TERMS = [];
+    if (!appState.picked?.job?.id) {
+      $("#hub-vocab-strip").hidden = true;
+      $("#btn-open-vocab").hidden = true;
+      return;
+    }
+    const slides = await store.allSlides(appState.picked.job.id);
+    const seen = new Set();
+    for (const sl of slides) {
+      for (const t of sl.terms || []) {
+        const k = norm(t.en);
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        VOCAB_TERMS.push({ en: t.en, ar: t.ar, slide: sl.n });
+      }
+    }
+    const hasTerms = VOCAB_TERMS.length > 0;
+    $("#hub-vocab-strip").hidden = !hasTerms;
+    $("#btn-open-vocab").hidden = !hasTerms;
+    if ($("#btn-tm-vocab")) $("#btn-tm-vocab").disabled = !hasTerms;
+    if (hasTerms) {
+      $("#hub-vocab-count").textContent = `${VOCAB_TERMS.length} مصطلح طبي مستخرج من المحاضرة جاهز للنطق الصوتي والمراجعة بالكروت`;
+    }
+  }
+
+  function renderVocabFlashcard() {
+    if (!VOCAB_TERMS.length) return;
+    VOCAB_IDX = ((VOCAB_IDX % VOCAB_TERMS.length) + VOCAB_TERMS.length) % VOCAB_TERMS.length;
+    const item = VOCAB_TERMS[VOCAB_IDX];
+    $("#vfc-en").textContent = item.en;
+    $("#vfc-ar").textContent = item.ar;
+    $("#vfc-ar").hidden = true;
+    $("#vfc-hint").textContent = `مصطلح ${VOCAB_IDX + 1} من ${VOCAB_TERMS.length} (Slide ${item.slide}) · اضغط على الكارت لإظهار المعنى`;
+  }
+  function renderVocabList(filter = "") {
+    const box = $("#vocab-list");
+    box.innerHTML = "";
+    const q = filter.trim().toLowerCase();
+    const list = q ? VOCAB_TERMS.filter(t => t.en.toLowerCase().includes(q) || t.ar.includes(q)) : VOCAB_TERMS;
+    for (const t of list) {
+      box.append(el("div", { class: "vocab-row" },
+        el("div", { class: "vocab-row-ar", text: t.ar }),
+        el("div", { class: "vocab-row-en" },
+          el("span", { text: t.en }),
+          makeSpkBtn(t.en)
+        )
+      ));
+    }
+  }
+  function openVocabModal() {
+    if (!VOCAB_TERMS.length) { toast("ترجم المحاضرة الأول بـ Translate Me عشان نستخرج قاموس مصطلحاتها", "warn"); return; }
+    VOCAB_IDX = 0;
+    renderVocabFlashcard();
+    $("#vocab-search").value = "";
+    renderVocabList("");
+    $("#vocab-modal").hidden = false;
+  }
+  $("#hub-open-vocab-btn").onclick = openVocabModal;
+  $("#btn-open-vocab").onclick = openVocabModal;
+  $("#btn-tm-vocab").onclick = openVocabModal;
+  $("#vocab-close").onclick = () => { $("#vocab-modal").hidden = true; };
+  $("#vocab-modal").onclick = e => { if (e.target.id === "vocab-modal") $("#vocab-modal").hidden = true; };
+  $("#vocab-fc").onclick = () => { $("#vfc-ar").hidden = !$("#vfc-ar").hidden; };
+  $("#vfc-prev").onclick = () => { VOCAB_IDX--; renderVocabFlashcard(); };
+  $("#vfc-next").onclick = () => { VOCAB_IDX++; renderVocabFlashcard(); };
+  $("#vfc-speak").onclick = e => { if (VOCAB_TERMS[VOCAB_IDX]) speakEn(VOCAB_TERMS[VOCAB_IDX].en, e); };
+  $("#vocab-search").oninput = e => renderVocabList(e.target.value);
+
+  // Hub Tool Badges Sync
+  async function syncHubToolBadges() {
+    const j = appState.picked?.job;
+    $("#badge-tm").hidden = !(j && j.doneCount > 0);
+    if (j && j.doneCount > 0) {
+      $("#badge-tm").textContent = j.state === "complete" ? "✓ الكتاب جاهز" : `⚡ ${j.doneCount}/${j.pageCount}`;
+    }
+    $("#badge-mc").hidden = !(j?.mcData?.concepts?.length);
+    if ($("#badge-zt")) $("#badge-zt").hidden = !(j?.ztData?.nodes?.length);
+    $("#badge-ex").hidden = !(j?.examSession?.questions?.length || j?.weakSlides?.length);
+    if (j?.examSession?.questions?.length && !j.examSession.submitted) {
+      $("#badge-ex").textContent = "⚡ استكمال لجنة";
+    } else if (j?.examSession?.submitted) {
+      $("#badge-ex").textContent = "✓ امتحان سابق";
+    }
+    $("#badge-ask").hidden = !(j?.chatHistory?.length > 1);
+    await refreshVocabAvailability();
+  }
+
+  function leaveAll() {
+    appState.current?.ctl?.abort();
+    if (appState.current?.timer) clearInterval(appState.current.timer);
+    abortActiveTool();
+    testMeTool?.stopExamTimer();
+    testMeTool?.closeExamFullscreen();
+  }
+
+  const VIEW_TITLES = {
+    "view-hub": "استوديو المحاضرات", "job": "عالم ترجم لي", "library": "محاضراتي",
+    "view-mc": "عالم اشرح لي", "view-zt": "عالم الزتونة",
+    "view-ex": "ساحة اختبرني", "view-ask": "اسأل دكتورك"
+  };
+  const VIEW_WORLD_MAP = {
+    "view-hub": "hub", "library": "hub",
+    "job": "tm", "view-mc": "mc", "view-zt": "zt", "view-ex": "ex", "view-ask": "ask"
+  };
+  function showView(v) {
+    for (const x of ["view-hub", "job", "library", "view-mc", "view-zt", "view-ex", "view-ask"]) $("#" + x).hidden = x !== v;
+    document.body.classList.toggle("in-ask-mode", v === "view-ask");
+    setActiveWorld(VIEW_WORLD_MAP[v] || "hub");
+    $("#btn-back-hub").hidden = (v === "view-hub");
+    $("#top-subtitle").textContent = VIEW_TITLES[v] || "";
+    const allowInlineAsk = (v === "job" || v === "view-mc" || v === "view-zt") && !!appState.picked;
+    if ($("#fab-inline-ask")) $("#fab-inline-ask").hidden = !allowInlineAsk;
+    if (!allowInlineAsk && $("#inline-ask-drawer")) $("#inline-ask-drawer").hidden = true;
+    if (v === "view-hub") {
+      setStage("#view-hub", appState.picked ? "gallery" : "gate");
+      if (appState.picked) syncHubToolBadges();
+      else renderRecentLecturesOnGate();
+    }
+    window.scrollTo(0, 0);
+  }
+  $("#btn-back-hub").onclick = () => { leaveAll(); showView("view-hub"); };
+  $("#go-library").onclick = () => { leaveAll(); renderLibrary(); showView("library"); };
+  if ($("#btn-gate-all-lib")) $("#btn-gate-all-lib").onclick = () => { leaveAll(); renderLibrary(); showView("library"); };
+  $("#new-lecture").onclick = () => {
+    leaveAll();
+    appState.picked = null;
+    dropEl.classList.remove("has-file");
+    $("#file-info").textContent = "اضغط للاختيار أو اسحب الملف — بيدعم لحد 1000 صفحة وصور السلايدات";
+    if ($("#paste-trigger-wrap")) $("#paste-trigger-wrap").hidden = false;
+    showView("view-hub");
+  };
+
+  const dropEl = $("#drop");
+  dropEl.addEventListener("dragover", e => { e.preventDefault(); dropEl.classList.add("drag"); });
+  dropEl.addEventListener("dragleave", () => dropEl.classList.remove("drag"));
+  dropEl.addEventListener("drop", e => { e.preventDefault(); dropEl.classList.remove("drag"); if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files); });
+  $("#file").onchange = () => { if ($("#file").files.length) handleFileSelect($("#file").files); };
+
+  // Direct Paste Lecture Toggle & Handler
+  $("#btn-toggle-paste").onclick = () => {
+    const box = $("#paste-lecture-box");
+    box.hidden = !box.hidden;
+    if (!box.hidden) $("#paste-body").focus();
+  };
+  $("#btn-cancel-paste").onclick = () => { $("#paste-lecture-box").hidden = true; };
+  $("#btn-submit-paste").onclick = async () => {
+    const rawTxt = ($("#paste-body").value || "").trim();
+    if (rawTxt.length < 20) { toast("الصق نص المحاضرة أو التفريغ الأول (على الأقل سطرين)", "warn"); return; }
+    const customTitle = ($("#paste-title").value || "").trim() || `تفريغ ملصوق (${new Date().toLocaleDateString("ar-EG")})`;
+    const t0 = performance.now();
+    const analyzedPages = parsePlainTextToPages(rawTxt);
+    if (!analyzedPages.length) { toast("لم يتم العثور على نص مقروء", "warn"); return; }
+    const lectureId = "lec_" + (await sha256(rawTxt)).slice(0, 14);
+    for (const p of analyzedPages) {
+      const cardImg = await renderSyntheticSlideCard(p.n, analyzedPages.length, p.segments, [], "NOTE");
+      await store.putImage(lectureId, p.n, cardImg);
+    }
+    const newJob = {
+      id: lectureId, title: customTitle, fileName: customTitle + ".txt", fileKind: "txt",
+      pageCount: analyzedPages.length, readDiagrams: false, createdAt: Date.now(), updatedAt: Date.now(),
+      state: "new", usage: [], timing: { scanMs: Math.round(performance.now() - t0) }, doneCount: 0,
+      mcData: null, examSession: null, weakSlides: [], chatHistory: []
+    };
+    await store.putPages(lectureId, analyzedPages);
+    await store.saveJob(newJob, true);
+    $("#paste-lecture-box").hidden = true;
+    $("#paste-body").value = "";
+    await activateLectureWorkspace(newJob, null, analyzedPages);
+    toast(`✓ تم تقسيم النص لـ ${analyzedPages.length} صفحة مذاكرة جاهزة!`);
+  };
+
+  // UNIFIED UPLOAD HANDLER v5.0 (PDF Books up to 1000 pages/200MB + PPTX with Real Images/Tables + Word DOCX + TXT/MD + Reorderable Images!)
+  async function handleFileSelect(fileList) {
+    const f = fileList[0], err = $("#file-error");
+    err.hidden = true; appState.picked = null; revokeUrls();
+    dropEl.classList.remove("has-file"); $("#scan-box").hidden = true; $("#hub-vocab-strip").hidden = true;
+    if ($("#active-lecture-bar")) $("#active-lecture-bar").hidden = true;
+    if ($("#paste-trigger-wrap")) $("#paste-trigger-wrap").hidden = false;
+    if (!f) return;
+
+    const totalBytes = [...fileList].reduce((a, x) => a + x.size, 0);
+    if (totalBytes > MAX_MB * 1048576) { err.textContent = `حجم الملفات (${(totalBytes / 1048576).toFixed(1)} ميجا) أكبر من الحد الأقصى ${MAX_MB} ميجا.`; err.hidden = false; return; }
+    $("#file-info").textContent = "⚡ بنفحص الملف ونقرأ النصوص والرسومات الطبية…";
+    const lname = f.name.toLowerCase();
+    const scanStart = performance.now();
+
+    try {
+      if (lname.endsWith(".ppt")) {
+        throw new Error("ملف .ppt قديم (Office 97-2003) — افتحه في PowerPoint واحفظه كـ .pptx أو .pdf وارفعه فوراً عشان الرسومات والنصوص تطلع كاملة.");
+      }
+
+      let lectureId, title, fileKind, fileBlob = null, analyzedPages = [], ignoredLogosCount = 0;
+
+      if (lname.endsWith(".pdf")) {
+        if (!window.pdfjsLib) throw new Error("مكتبة قراءة الـ PDF لسه بتحمل — اتأكد من الإنترنت وجرّب تاني.");
+        fileBlob = f;
+        const fileHash = await fastBlobFingerprint(f);
+        lectureId = "lec_" + fileHash.slice(0, 14);
+        title = f.name.replace(/\.pdf$/i, "").replace(/^\d+[-_. ]+/, "").trim() || f.name;
+        fileKind = "pdf";
+
+        const existingJob = await store.getJob(lectureId);
+        const existingPages = await store.getPages(lectureId);
+        if (existingJob && existingPages?.length) {
+          analyzedPages = existingPages;
+          analyzedPages.summary = computeSummary(analyzedPages, existingJob.ignoredLogos || 0);
+          await store.putFile(lectureId, fileBlob);
+          await activateLectureWorkspace(existingJob, fileBlob, analyzedPages);
+          toast("✓ المحاضرة/المرجع ده محفوظ عندك — رجّعنالك كل شغلك عليه فوراً!");
+          return;
+        }
+
+        const docBytes = new Uint8Array(await f.arrayBuffer());
+        const doc = await window.pdfjsLib.getDocument({ data: docBytes, disableAutoFetch: true }).promise;
+        const pageCount = doc.numPages;
+        if (pageCount > DEFAULT_SETTINGS.maxPages) {
+          await doc.destroy();
+          throw new Error(`الملف ${pageCount} صفحة، الحد الأقصى المدعوم ${DEFAULT_SETTINGS.maxPages} صفحة.`);
+        }
+        analyzedPages = await analyzeDocument(doc, n => {
+          $("#file-info").textContent = pageCount > 120
+            ? `⚡ فحص سريع للكتاب/المرجع… ${n} / ${pageCount} صفحة`
+            : `⚡ بنفحص النصوص والجداول والرسومات… ${n} / ${pageCount}`;
+        });
+        ignoredLogosCount = analyzedPages.summary?.ignoredLogos || 0;
+        await doc.destroy();
+        await store.putFile(lectureId, fileBlob);
+
+      } else if (lname.endsWith(".pptx")) {
+        if (!window.JSZip) throw new Error("مكتبة قراءة الـ PPTX لسه بتحمل — حدّث الصفحة.");
+        const ab = await f.arrayBuffer();
+        fileBlob = f;
+        const fileHash = await fastBlobFingerprint(f);
+        lectureId = "lec_" + fileHash.slice(0, 14);
+        title = f.name.replace(/\.pptx$/i, "").replace(/^\d+[-_. ]+/, "").trim() || f.name;
+        fileKind = "pptx";
+
+        const existingJob = await store.getJob(lectureId);
+        const existingPages = await store.getPages(lectureId);
+        if (existingJob && existingPages?.length) {
+          analyzedPages = existingPages;
+          analyzedPages.summary = computeSummary(analyzedPages, existingJob.ignoredLogos || 0);
+          await store.putFile(lectureId, fileBlob);
+          await activateLectureWorkspace(existingJob, fileBlob, analyzedPages);
+          toast("✓ رجّعنالك محاضرة الـ PowerPoint برسوماتها وشغلك المحفوظ!");
+          return;
+        }
+
+        $("#file-info").textContent = "⚡ بنقرأ سلايدات الـ PowerPoint، الجداول، الرسومات المدمجة، وملاحظات الدكتور…";
+        analyzedPages = await parsePptxBytes(ab, (cur, tot) => {
+          $("#file-info").textContent = `⚡ قراءة سلايدات وصور الباوربوينت… ${cur} / ${tot}`;
+        });
+        if (!analyzedPages.length) throw new Error("ملف الـ PPTX مفيهوش سلايدات مقروءة.");
+        ignoredLogosCount = analyzedPages.summary?.ignoredLogos || 0;
+        await store.putFile(lectureId, fileBlob);
+
+        // Render composite HD slide cards WITH real embedded PPTX images (batched for speed; for >80 slides render first 40 + diagram slides immediately!)
+        for (const p of analyzedPages) {
+          const blobs = p._embeddedBlobs || [];
+          delete p._embeddedBlobs;
+          if (analyzedPages.length <= 80 || p.n <= 40 || blobs.length > 0) {
+            const cardImg = await renderSyntheticSlideCard(p.n, analyzedPages.length, p.segments, blobs, "PPTX SLIDE");
+            await store.putImage(lectureId, p.n, cardImg);
+          }
+        }
+
+      } else if (lname.endsWith(".docx")) {
+        if (!window.JSZip) throw new Error("مكتبة قراءة الـ Word لسه بتحمل — حدّث الصفحة.");
+        const ab = await f.arrayBuffer();
+        fileBlob = f;
+        const fileHash = await fastBlobFingerprint(f);
+        lectureId = "lec_" + fileHash.slice(0, 14);
+        title = f.name.replace(/\.docx$/i, "").replace(/^\d+[-_. ]+/, "").trim() || f.name;
+        fileKind = "docx";
+
+        const existingJob = await store.getJob(lectureId);
+        const existingPages = await store.getPages(lectureId);
+        if (existingJob && existingPages?.length) {
+          analyzedPages = existingPages;
+          analyzedPages.summary = computeSummary(analyzedPages, 0);
+          await activateLectureWorkspace(existingJob, fileBlob, analyzedPages);
+          toast("✓ رجّعنالك ملف الـ Word المحفوظ!");
+          return;
+        }
+
+        $("#file-info").textContent = "⚡ بنقرأ ملف الـ Word (.docx) وجداوله وصوره المدمجة…";
+        analyzedPages = await parseDocxBytes(ab);
+        if (!analyzedPages.length) throw new Error("ملف الـ Word مفيهوش نصوص أو صور مقروءة.");
+        for (const p of analyzedPages) {
+          const blobs = p._embeddedBlobs || [];
+          delete p._embeddedBlobs;
+          if (analyzedPages.length <= 80 || p.n <= 35 || blobs.length > 0) {
+            const cardImg = await renderSyntheticSlideCard(p.n, analyzedPages.length, p.segments, blobs, "DOCX PAGE");
+            await store.putImage(lectureId, p.n, cardImg);
+          }
+        }
+
+      } else if (lname.endsWith(".txt") || lname.endsWith(".md")) {
+        const rawTxt = await f.text();
+        lectureId = "lec_" + (await sha256(rawTxt)).slice(0, 14);
+        title = f.name.replace(/\.(txt|md)$/i, "").trim() || f.name;
+        fileKind = "txt";
+        analyzedPages = parsePlainTextToPages(rawTxt);
+        if (!analyzedPages.length) throw new Error("الملف النصي فاضي.");
+        for (const p of analyzedPages.slice(0, 60)) {
+          const cardImg = await renderSyntheticSlideCard(p.n, analyzedPages.length, p.segments, [], "TEXT PAGE");
+          await store.putImage(lectureId, p.n, cardImg);
+        }
+
+      } else {
+        // Multiple Images / Whiteboard / Slide Photos — Natural Numeric Sort (Slide_2 before Slide_10!)
+        const filesArr = [...fileList]
+          .filter(x => x.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(x.name))
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+        if (!filesArr.length) throw new Error("الصيغ المدعومة: PDF, PPTX, DOCX, TXT, أو صور (JPG/PNG/WebP).");
+        if (filesArr.length > 120) throw new Error("الحد الأقصى للصور في المرة الواحدة 120 صورة.");
+
+        const sigText = filesArr.map(x => `${x.name}:${x.size}:${x.lastModified}`).join("|");
+        lectureId = "lec_" + (await sha256(sigText)).slice(0, 14);
+        title = filesArr.length === 1 ? filesArr[0].name.replace(/\.[^.]+$/, "") : `محاضرة مصوّرة (${filesArr.length} صور)`;
+        fileKind = "images";
+
+        const existingJob = await store.getJob(lectureId);
+        const existingPages = await store.getPages(lectureId);
+        if (existingJob && existingPages?.length) {
+          analyzedPages = existingPages;
+          analyzedPages.summary = computeSummary(analyzedPages, 0);
+          await activateLectureWorkspace(existingJob, null, analyzedPages);
+          toast("✓ رجّعنالك الصور المحفوظة وشغلك عليها!");
+          return;
+        }
+
+        analyzedPages = [];
+        for (let i = 0; i < filesArr.length; i++) {
+          $("#file-info").textContent = `⚡ ضغط وتجهيز الصور للقراءة البصرية… ${i + 1} / ${filesArr.length}`;
+          const compressed = await imageFileToJpeg(filesArr[i]);
+          await store.putImage(lectureId, i + 1, compressed);
+          analyzedPages.push({
+            n: i + 1,
+            imgLabel: filesArr[i].name,
+            segments: [],
+            chars: 0,
+            hasDiagram: true,
+            slideType: "pure_image",
+            needsVision: true
+          });
+        }
+        analyzedPages.summary = computeSummary(analyzedPages, 0);
+      }
+
+      const scanMs = Math.round(performance.now() - scanStart);
+      const newJob = {
+        id: lectureId,
+        title,
+        fileName: f.name,
+        fileKind,
+        pageCount: analyzedPages.length,
+        ignoredLogos: ignoredLogosCount,
+        readDiagrams: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        state: "new",
+        usage: [],
+        timing: { scanMs },
+        doneCount: 0,
+        mcData: null,
+        examSession: null,
+        weakSlides: [],
+        chatHistory: []
+      };
+      await store.putPages(lectureId, analyzedPages);
+      await store.saveJob(newJob, true);
+      await activateLectureWorkspace(newJob, fileBlob, analyzedPages);
+      toast(`✓ تم فحص وتجهيز ${analyzedPages.length} صفحة في ${(scanMs / 1000).toFixed(2)} ثانية!`);
+    } catch (e) {
+      $("#file-info").textContent = "يدعم الكتب والمراجع لحد 1000 صفحة (200 ميجا) · PDF · PPTX · DOCX · صور · TXT";
+      err.textContent = e.message || "تعذّر فتح الملف."; err.hidden = false;
+    }
+  }
+
+  // Render Interactive Image Reorder Bar when fileKind === "images"
+  async function renderImageReorderStrip() {
+    const box = $("#img-reorder-box"), list = $("#img-reorder-list");
+    if (!box || !list) return;
+    if (!appState.picked || appState.picked.fileKind !== "images" || appState.picked.pages <= 1) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    list.innerHTML = "";
+    for (let i = 0; i < appState.picked.analyzedPages.length; i++) {
+      const p = appState.picked.analyzedPages[i];
+      const u = await getSlideImageUrl(appState.picked.id, p.n);
+      const card = el("div", { style: "flex:0 0 110px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:5px;text-align:center;" },
+        u ? el("img", { src: u, style: "width:100%;height:62px;object-fit:cover;border-radius:6px;" }) : null,
+        el("div", { style: "font-size:11px;font-weight:700;color:var(--navy);margin:3px 0;", text: `#${p.n}` }),
+        el("div", { style: "display:flex;justify-content:center;gap:4px;" },
+          el("button", {
+            type: "button", class: "secondary", style: "min-height:24px;padding:1px 6px;font-size:11px;",
+            disabled: i === 0, text: "⇨", title: "حرّك لليمين (قبل)",
+            onclick: () => swapUploadedImageOrder(i, i - 1)
+          }),
+          el("button", {
+            type: "button", class: "secondary", style: "min-height:24px;padding:1px 6px;font-size:11px;",
+            disabled: i === appState.picked.analyzedPages.length - 1, text: "⇦", title: "حرّك لليسار (بعد)",
+            onclick: () => swapUploadedImageOrder(i, i + 1)
+          })
+        )
+      );
+      list.append(card);
+    }
+  }
+
+  async function swapUploadedImageOrder(idxA, idxB) {
+    if (!appState.picked || appState.picked.fileKind !== "images") return;
+    const pages = appState.picked.analyzedPages;
+    if (idxA < 0 || idxB < 0 || idxA >= pages.length || idxB >= pages.length) return;
+    const nA = idxA + 1, nB = idxB + 1;
+    const [imgA, imgB] = await Promise.all([store.getImage(appState.picked.id, nA), store.getImage(appState.picked.id, nB)]);
+    if (imgA && imgB) {
+      await Promise.all([store.putImage(appState.picked.id, nA, imgB), store.putImage(appState.picked.id, nB, imgA)]);
+    }
+    const tmp = pages[idxA]; pages[idxA] = pages[idxB]; pages[idxB] = tmp;
+    pages.forEach((p, idx) => { p.n = idx + 1; });
+    revokeUrls();
+    await store.putPages(appState.picked.id, pages);
+    await activateLectureWorkspace(appState.picked.job, null, pages);
+    toast(`✓ تم تبديل ترتيب صورة #${nA} مع #${nB}`);
+  }
+
+  // Restore any Lecture / Book into Active Hub Memory!
+  async function activateLectureWorkspace(job, blobOrBytesOpt = null, pagesOpt = null) {
+    revokeUrls();
+    const pages = pagesOpt || (await store.getPages(job.id)) || [];
+    pages.summary = computeSummary(pages, job.ignoredLogos || 0);
+    const storedFile = blobOrBytesOpt || (job.fileKind === "pdf" || job.fileKind === "pptx" || job.fileKind === "docx" ? await store.getFile(job.id) : null);
+
+    appState.picked = {
+      id: job.id,
+      name: job.fileName || job.title,
+      title: job.title,
+      fileKind: job.fileKind || "pdf",
+      isPdf: (job.fileKind || "pdf") === "pdf",
+      fileBlob: storedFile instanceof Blob ? storedFile : null,
+      bytes: storedFile instanceof Uint8Array ? storedFile : null,
+      pages: pages.length || job.pageCount || 1,
+      analyzedPages: pages,
+      job
+    };
+    appState.picked.slides = pages.map(p => ({
+      n: p.n,
+      text: [(p.segments || []).map(s => s.en).join("\n"), p.ocrText || "", p.speakerNotes || ""].filter(Boolean).join("\n").trim(),
+      hasDiagram: !!(p.hasDiagram || p.slideType === "pure_image")
+    }));
+
+    dropEl.classList.add("has-file");
+    const kindMap = { pptx: "سلايد PowerPoint", docx: "صفحة Word", txt: "صفحة نصية", images: "صورة سلايد", pdf: appState.picked.pages > 120 ? "صفحة كتاب/مرجع PDF" : "صفحة PDF" };
+    const kindLabel = kindMap[appState.picked.fileKind] || "صفحة";
+    $("#file-info").textContent = `✓ ${job.title} · ${appState.picked.pages} ${kindLabel}`;
+    if ($("#active-lecture-bar")) {
+      $("#active-lecture-bar").hidden = false;
+      $("#active-lec-title").textContent = job.title;
+      $("#active-lec-meta").textContent = `${appState.picked.pages} ${kindLabel} · جاهزة لكل الأدوات الـ 5 ✓`;
+    }
+    if ($("#paste-trigger-wrap")) $("#paste-trigger-wrap").hidden = true;
+    refreshLibraryBadge();
+    $("#opt-read-diagrams").checked = job.readDiagrams !== false;
+    if ($("#scan-perf-pill")) {
+      const ms = job.timing?.scanMs;
+      $("#scan-perf-pill").hidden = !ms;
+      if (ms) $("#scan-perf-pill").textContent = `⚡ فُحص في ${(ms / 1000).toFixed(2)} ثانية`;
+    }
+    initRangeSplitter(appState.picked.pages);
+
+    renderScanSummary(pages.summary);
+    await renderImageReorderStrip();
+    await askMeTool?.resetForLecture(job.chatHistory);
+    await syncHubToolBadges();
+    setStage("#view-hub", "gallery");
+  }
+
+  // ==================== UNIFIED SMART PAGE SPLITTER & ZERO-SKIP RANGE CONTROLLER ====================
+  function initRangeSplitter(totalPages) {
+    const total = Math.max(1, Number(totalPages) || 1);
+    const defaultChunk = total > 25 ? 20 : 0;
+    appState.range = {
+      total,
+      chunkSize: defaultChunk,
+      from: 1,
+      to: defaultChunk > 0 ? Math.min(total, defaultChunk) : total
+    };
+    syncAllRangeUIs();
+  }
+
+  function setRangeSelection(fromVal, toVal, { chunkSize = undefined } = {}) {
+    const total = Math.max(1, appState.range.total || appState.picked?.pages || 1);
+    if (chunkSize !== undefined) appState.range.chunkSize = chunkSize;
+    let f = Math.max(1, Math.min(total, parseInt(fromVal, 10) || 1));
+    let t = Math.max(f, Math.min(total, parseInt(toVal, 10) || total));
+    appState.range.from = f;
+    appState.range.to = t;
+    syncAllRangeUIs();
+  }
+
+  async function syncAllRangeUIs() {
+    const total = Math.max(1, appState.range.total || appState.picked?.pages || 1);
+    const { chunkSize, from, to } = appState.range;
+    const count = to - from + 1;
+    const focusTxt = (from === 1 && to === total)
+      ? `المحاضرة كاملة (${total} سلايد)`
+      : `سلايد ${from}–${to} (${count} سلايد)`;
+
+    for (const [fId, tId] of [["#hub-from", "#hub-to"], ["#tm-from", "#tm-to"], ["#mc-from", "#mc-to"], ["#zt-from", "#zt-to"], ["#ex-from", "#ex-to"]]) {
+      if ($(fId)) { $(fId).max = total; $(fId).value = from; }
+      if ($(tId)) { $(tId).max = total; $(tId).value = to; }
+    }
+    for (const pId of ["#hub-range-pill", "#tm-range-pill", "#mc-range-pill", "#zt-range-pill", "#ex-range-pill"]) {
+      if ($(pId)) $(pId).textContent = focusTxt;
+    }
+    if ($("#hub-est-cost")) {
+      const estTm = (count * 0.00055).toFixed(4);
+      const estMc = (count * 0.00045).toFixed(4);
+      const estZt = (count * 0.00026).toFixed(4);
+      const estEx = (Math.min(20, Math.max(10, count)) * 0.00022).toFixed(4);
+      $("#hub-est-cost").textContent = `💰 التكلفة التقريبية (${from}–${to}): ترجم لي ~$${estTm} · اشرح لي ~$${estMc} · الزتونة ~$${estZt} · اختبرني ~$${estEx}`;
+    }
+
+    const partKey = `${from}-${to}`;
+    const hasSavedMc = Boolean(appState.picked?.job?.mcParts?.[partKey]?.concepts?.length);
+    const hasSavedZt = Boolean(appState.picked?.job?.ztParts?.[partKey]?.nodes?.length);
+    if ($("#mc-open-saved-btn")) $("#mc-open-saved-btn").hidden = !hasSavedMc;
+    if ($("#zt-open-saved-btn")) $("#zt-open-saved-btn").hidden = !hasSavedZt;
+
+    if ($("#tm-start-range")) $("#tm-start-range").innerHTML = `<span>ابدأ الترجمة (${from}–${to})</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>`;
+    if ($("#mc-run") && !$("#mc-run").disabled) {
+      $("#mc-run").innerHTML = `<span>${hasSavedMc ? `إعادة توليد الشرح (${from}–${to})` : `اشرح الجزء (${from}–${to})`}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>`;
+    }
+    if ($("#zt-run") && !$("#zt-run").disabled) {
+      $("#zt-run").innerHTML = `<span>${hasSavedZt ? `إعادة استخراج الزتونة (${from}–${to})` : `استخرج زتونة (${from}–${to})`}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>`;
+    }
+
+    const sizeChoices = (total > 120 ? [15, 25, 40, 50] : [10, 15, 20, 30, 0]).filter(sz => sz === 0 || sz < total);
+    const doneTmSet = appState.picked?.job?.id ? new Set(await store.doneSlides(appState.picked.job.id)) : new Set();
+    const mcParts = appState.picked?.job?.mcParts || {};
+    const ztParts = appState.picked?.job?.ztParts || {};
+
+    const renderGroup = (prefix) => {
+      const sizesBox = $(`#${prefix}-range-sizes`);
+      const partsBox = $(`#${prefix}-range-parts`);
+      if (!sizesBox || !partsBox) return;
+
+      sizesBox.innerHTML = "";
+      if (total > 10) {
+        for (const sz of sizeChoices) {
+          const lbl = sz === 0 ? `الكل (${total})` : `كل ${sz} صفحات`;
+          sizesBox.append(el("button", {
+            type: "button",
+            class: "r-size-btn" + (chunkSize === sz ? " active" : ""),
+            text: lbl,
+            onclick: () => {
+              const nextTo = sz === 0 ? total : Math.min(total, sz);
+              setRangeSelection(1, nextTo, { chunkSize: sz });
+            }
+          }));
+        }
+      }
+
+      partsBox.innerHTML = "";
+      const isFullActive = (from === 1 && to === total);
+      const fullKey = `1-${total}`;
+      const isFullDone = prefix === "tm"
+        ? (total > 0 && doneTmSet.size >= total)
+        : prefix === "mc"
+          ? Boolean(mcParts[fullKey]?.concepts?.length)
+          : prefix === "zt"
+            ? Boolean(ztParts[fullKey]?.nodes?.length)
+            : false;
+
+      partsBox.append(el("button", {
+        type: "button",
+        class: "r-part-btn" + (isFullActive ? " active" : "") + (isFullDone ? " done" : ""),
+        text: `${isFullDone ? "✓ " : ""}المحاضرة كاملة (${total})`,
+        onclick: () => setRangeSelection(1, total, { chunkSize: total > 25 ? (chunkSize || 20) : 0 })
+      }));
+
+      const partStep = chunkSize > 0 ? chunkSize : (total > 12 ? 15 : 0);
+      if (partStep > 0 && total > partStep) {
+        const numParts = Math.ceil(total / partStep);
+        for (let i = 0; i < numParts; i++) {
+          const pf = i * partStep + 1;
+          const pt = Math.min(total, (i + 1) * partStep);
+          const isActive = (from === pf && to === pt) && !(pf === 1 && pt === total);
+          const key = `${pf}-${pt}`;
+
+          let isDone = false;
+          if (prefix === "tm") {
+            let allIn = true;
+            for (let n = pf; n <= pt; n++) if (!doneTmSet.has(n)) { allIn = false; break; }
+            isDone = allIn;
+          } else if (prefix === "mc") {
+            isDone = Boolean(mcParts[key]?.concepts?.length);
+          } else if (prefix === "zt") {
+            isDone = Boolean(ztParts[key]?.nodes?.length);
+          }
+
+          partsBox.append(el("button", {
+            type: "button",
+            class: "r-part-btn" + (isActive ? " active" : "") + (isDone ? " done" : ""),
+            text: `${isDone ? "✓ " : ""}الجزء ${i + 1} (${pf}–${pt})`,
+            onclick: () => {
+              setRangeSelection(pf, pt);
+              if (prefix === "tm" && appState.current?.job) translateMeTool.updateHead();
+            }
+          }));
+        }
+      }
+    };
+
+    for (const pfx of ["hub", "tm", "mc", "zt", "ex"]) renderGroup(pfx);
+  }
+
+  for (const [fId, tId] of [["#hub-from", "#hub-to"], ["#tm-from", "#tm-to"], ["#mc-from", "#mc-to"], ["#zt-from", "#zt-to"], ["#ex-from", "#ex-to"]]) {
+    $(fId)?.addEventListener("change", () => setRangeSelection($(fId).value, $(tId).value));
+    $(tId)?.addEventListener("change", () => setRangeSelection($(fId).value, $(tId).value));
+  }
+
+  function renderScanSummary(sum) {
+    if (!sum) { $("#scan-box").hidden = true; return; }
+    $("#sc-text").textContent = sum.pureText;
+    $("#sc-diag").textContent = sum.diagramText;
+    $("#sc-img").textContent = sum.pureImage;
+    $("#scan-ignored").textContent = sum.ignoredLogos > 0 ? `تم استبعاد ${sum.ignoredLogos} شعار متكرر تلقائياً` : "";
+    $("#opt-read-diagrams").onchange = async () => {
+      if (appState.picked?.job) {
+        appState.picked.job.readDiagrams = $("#opt-read-diagrams").checked;
+        await store.saveJob(appState.picked.job, true);
+      }
+    };
+    $("#scan-box").hidden = false;
+  }
+
+  // ==================== 9. HUB LAUNCHERS FOR ALL 5 TOOLS (100% GUARANTEED ROOM TRANSITION!) ====================
+  $("#hub-go-tm").onclick = async () => {
+    if (!appState.picked) { showView("view-hub"); return; }
+    saveKeys();
+    const job = appState.picked.job;
+    job.readDiagrams = $("#opt-read-diagrams").checked;
+    await store.saveJob(job, true);
+    await translateMeTool.openJob(job, false);
+  };
+
+  $("#hub-go-mc").onclick = async () => {
+    if (!appState.picked) { showView("view-hub"); return; }
+    leaveAll();
+    showView("view-mc");
+    await syncAllRangeUIs();
+    const partKey = `${appState.range.from}-${appState.range.to}`;
+    const savedPart = appState.picked.job?.mcParts?.[partKey] || appState.picked.job?.mcData;
+    if (savedPart?.concepts?.length) {
+      $("#mc-saved-pill").hidden = false;
+      await masterClassTool.displayMasterClassBook(savedPart);
+    } else {
+      $("#mc-saved-pill").hidden = true;
+      setStage("#view-mc", "setup");
+    }
+  };
+
+  if ($("#hub-go-zt")) $("#hub-go-zt").onclick = () => zatounaTool.openZatounaView();
+  if ($("#mc-jump-zt")) $("#mc-jump-zt").onclick = () => zatounaTool.openZatounaView();
+
+  $("#hub-go-ex").onclick = () => {
+    if (!appState.picked) { showView("view-hub"); return; }
+    leaveAll();
+    showView("view-ex");
+    testMeTool.refreshExamResumeUI();
+  };
+
+  $("#hub-go-ask").onclick = async () => {
+    if (!appState.picked) { showView("view-hub"); return; }
+    leaveAll();
+    showView("view-ask");
+    await askMeTool.openOrRestoreAskChat();
+  };
+
+  // ==================== 12. UNIFIED LECTURE LIBRARY (OPENS ANY OF THE 4 TOOLS!) ====================
+  async function renderLibrary() {
+    const box = $("#lib-list"); box.innerHTML = "";
+    const jobs = await store.listJobs();
+    if (!jobs.length) {
+      box.append(el("p", { class: "hint", text: "مفيش محاضرات محفوظة لسه — ارفع أول محاضرة وهتتحفظ هنا تلقائياً." }));
+      return;
+    }
+    for (const j of jobs) {
+      const pills = [];
+      pills.push(el("span", { class: "lib-pill", text: `${j.pageCount || "?"} سلايد` }));
+      if (j.doneCount > 0) pills.push(el("span", { class: "lib-pill" + (j.state === "complete" ? " done" : ""), text: j.state === "complete" ? "🌐 مترجم بالكامل" : `🌐 مترجم ${j.doneCount}/${j.pageCount}` }));
+      if (j.mcData?.concepts?.length) pills.push(el("span", { class: "lib-pill done", text: "🎓 كتاب الشرح جاهز" }));
+      if (j.ztData?.nodes?.length) pills.push(el("span", { class: "lib-pill done", text: "🫒 الزتونة جاهزة" }));
+      if (j.examSession?.questions?.length) pills.push(el("span", { class: "lib-pill" + (j.examSession.submitted ? " done" : ""), text: j.examSession.submitted ? "📝 امتحان محلول" : "⚡ امتحان قيد الحل" }));
+      if (j.weakSlides?.length) pills.push(el("span", { class: "lib-pill", text: `🎯 ${j.weakSlides.length} نقاط ضعف` }));
+      if (j.chatHistory?.length > 1) pills.push(el("span", { class: "lib-pill done", text: "💬 محادثة محفوظة" }));
+
+      box.append(el("div", { class: "lib-item" },
+        el("div", { style: "min-width:0;flex:1;" },
+          el("b", { style: "color:var(--navy);font-size:15.5px;", text: j.title }),
+          el("div", { class: "meta" }, ...pills)
+        ),
+        el("div", { style: "display:flex;gap:6px;align-items:center;" },
+          el("button", {
+            class: "primary", type: "button", style: "min-height:38px;padding:7px 14px;font-size:13px;",
+            text: "افتح للأدوات الـ 5",
+            onclick: async () => {
+              await activateLectureWorkspace(j);
+              showView("view-hub");
+              toast(`✓ تم فتح محاضرة «${j.title}» — اختار الأداة اللي تحبها`);
+            }
+          }),
+          el("button", {
+            class: "link", type: "button", text: "امسح",
+            onclick: async () => {
+              if (!confirm(`تمسح محاضرة «${j.title}» وكل الكتب المحفوظة ليها؟`)) return;
+              if (appState.picked?.id === j.id) {
+                appState.picked = null;
+                dropEl.classList.remove("has-file");
+                $("#scan-box").hidden = true;
+                $("#file-info").textContent = "اضغط للاختيار أو اسحب الملف — بيدعم لحد 1000 صفحة وصور السلايدات";
+                if ($("#active-lecture-bar")) $("#active-lecture-bar").hidden = true;
+                if ($("#paste-trigger-wrap")) $("#paste-trigger-wrap").hidden = false;
+              }
+              await store.deleteJob(j.id);
+              refreshLibraryBadge();
+              renderLibrary();
+            }
+          })
+        )
+      ));
+    }
+  }
+
+  // ==================== 13. WIRE ALL 5 STANDALONE TOOL MODULES (src/tools/*) ====================
+  askMeTool = initAskMeTool({ getSettings, leaveAll, showView });
+  testMeTool = initTestMeTool({ getSettings });
+  translateMeTool = initTranslateMeTool({
+    getSettings,
+    leaveAll,
+    showView,
+    setRangeSelection,
+    syncAllRangeUIs,
+    refreshVocabAvailability,
+    openInlineAsk: opts => askMeTool.openInlineAskDrawer(opts),
+    invalidateAskCache: () => askMeTool.invalidateSlideCache()
+  });
+  masterClassTool = initMasterClassTool({
+    getSettings,
+    setRangeSelection,
+    syncAllRangeUIs,
+    openInlineAsk: opts => askMeTool.openInlineAskDrawer(opts)
+  });
+  zatounaTool = initZatounaTool({
+    getPicked: () => appState.picked,
+    getRangeState: () => appState.range,
+    setRangeSelection,
+    getSettings,
+    leaveAll,
+    showView,
+    syncAllRangeUIs,
+    syncHubToolBadges,
+    openInlineAsk: opts => askMeTool.openInlineAskDrawer(opts),
+    abortActiveTool,
+    createToolAbortController
+  });
+
+  async function renderRecentLecturesOnGate() {
+    const box = $("#recent-lectures-box"), list = $("#recent-lectures-list");
+    if (!box || !list) return;
+    try {
+      const jobs = await store.listJobs();
+      if (!jobs.length) { box.hidden = true; return; }
+      box.hidden = false;
+      list.innerHTML = "";
+      for (const j of jobs.slice(0, 3)) {
+        list.append(el("button", {
+          type: "button",
+          class: "recent-lec-btn",
+          onclick: async () => {
+            await activateLectureWorkspace(j);
+            showView("view-hub");
+          }
+        },
+          el("b", { text: j.title }),
+          el("span", { text: `${j.pageCount || "?"} سلايد ←` })
+        ));
+      }
+    } catch { box.hidden = true; }
+  }
+
+  async function refreshLibraryBadge() {
+    try {
+      const jobs = await store.listJobs();
+      const b = $("#lib-count-badge");
+      if (!b) return;
+      b.textContent = String(jobs.length);
+      b.hidden = jobs.length === 0;
+    } catch {}
+    if (!appState.picked) renderRecentLecturesOnGate();
+  }
+
+  for (const btn of document.querySelectorAll("[data-toggle-range]")) {
+    btn.onclick = () => {
+      const box = document.getElementById(btn.dataset.toggleRange);
+      if (!box) return;
+      const open = box.classList.toggle("show-custom");
+      btn.textContent = open ? "إخفاء التحديد المخصص ▴" : "تحديد صفحات معينة ▾";
+    };
+  }
+
+  if ($("#btn-change-lecture")) {
+    $("#btn-change-lecture").onclick = () => {
+      appState.picked = null;
+      dropEl.classList.remove("has-file");
+      $("#file-info").textContent = "اضغط للاختيار أو اسحب الملف — بيدعم لحد 1000 صفحة وصور السلايدات";
+      $("#file").value = "";
+      if ($("#paste-trigger-wrap")) $("#paste-trigger-wrap").hidden = false;
+      setStage("#view-hub", "gate");
+      renderRecentLecturesOnGate();
+    };
+  }
+
+  initAdminStealthMode({ brandEl: $("#brand-trigger") });
+  initWorldSwitcher(worldKey => {
+    const map = { tm: "#hub-go-tm", mc: "#hub-go-mc", zt: "#hub-go-zt", ex: "#hub-go-ex", ask: "#hub-go-ask" };
+    $(map[worldKey])?.click();
+  });
+
+  prewarmSpeechVoices();
+  loadKeys();
+  loadAdv();
+  refreshCostBadgesUI();
+  refreshLibraryBadge();
+  window.addEventListener("load", () => {
+    if (hasApiAccess()) ensureLiveModels(false).catch(() => {});
+  });
+</script>
+</body>
+</html>

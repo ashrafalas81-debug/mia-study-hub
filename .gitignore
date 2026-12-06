@@ -1,0 +1,27 @@
+# Environment & secrets (NEVER commit API keys!)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.dev.vars
+
+# Dependencies & build caches (if later integrated into Vite/Next.js)
+node_modules/
+dist/
+build/
+.next/
+.vercel/
+.wrangler/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*.bak
+*.tmp
+*.log
