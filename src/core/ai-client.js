@@ -7,12 +7,13 @@ export const KEY_STORE = () => (safeLS.get("mia-remember") === "0" ? safeSS : sa
 export function getProxyUrl() {
   const manual = ($("#proxy-url")?.value || KEY_STORE().get("mia-proxy-url") || DEFAULT_PROXY_URL || "").trim();
   if (manual) return manual.replace(/\/+$/, "");
-  // Auto-use built-in same-origin server proxy ("/api") on HTTPS deployments AND local/LAN dev servers when no manual key is entered!
+  // Auto-use built-in same-origin server proxy ("/api") on HTTPS deployments AND local/LAN dev servers
+  // so stale revoked keys left in localStorage NEVER break the live server proxy!
   const proto = typeof location !== "undefined" ? location.protocol : "";
   const host = typeof location !== "undefined" ? location.hostname : "";
   const isLocalServer = proto === "http:" && (host === "localhost" || host === "127.0.0.1" || host.startsWith("192.168.") || host.startsWith("10."));
   const isRemoteHttps = proto === "https:" && Boolean(host) && !host.endsWith(".github.io");
-  if ((isRemoteHttps || isLocalServer) && !getKeys().openrouter) return "/api";
+  if (isRemoteHttps || isLocalServer) return "/api";
   return "";
 }
 
@@ -44,10 +45,10 @@ export function apiUrl(path) {
 }
 
 export function buildAuthHeaders(extra = {}) {
-  const k = getKeys().openrouter;
   const h = { ...extra };
-  if (k) h.Authorization = "Bearer " + k;
   if (!getProxyUrl()) {
+    const k = getKeys().openrouter;
+    if (k) h.Authorization = "Bearer " + k;
     h["HTTP-Referer"] = "https://mia-study.app";
     h["X-Title"] = "MIA Study Pro";
   }
