@@ -1,11 +1,11 @@
 /**
  * MIA Study Pro — Dual-Provider Ultra-Fast Secure AI Proxy (Netlify Function v2)
  * ==============================================================================
- * - Reads OPENROUTER_API_KEY and GOOGLE_API_KEY ONLY from server-side Netlify Secrets!
+ * - Reads OPENROUTER_API_KEY and GOOGLE_API_KEY ONLY from server-side Secrets!
  * - Zero API keys ever touch GitHub or the student's browser.
- * - Speed Engine: Tries Google Direct (Vertex AI Express / Gemini API) first for
- *   Google Gemini requests when GOOGLE_API_KEY is set, and falls back instantly &
- *   transparently to OpenRouter (OPENROUTER_API_KEY) for 100% uptime + GPT/Claude + SSE.
+ * - Speed Engine: Tries Google Direct (generativelanguage.googleapis.com OpenAI-compat
+ *   endpoint — works with BOTH AIza and AQ. keys!) first for Gemini requests, and falls
+ *   back instantaneously to OpenRouter (with minimal reasoning on Gemini 3.x) for 100% uptime.
  */
 
 const ALLOWED_MODEL_PREFIXES = [
@@ -22,116 +22,38 @@ function isAllowedModel(modelId) {
   return ALLOWED_MODEL_PREFIXES.some(p => modelId.startsWith(p));
 }
 
-function toVertexContents(messages) {
-  let systemText = "";
-  const contents = [];
-  for (const m of messages || []) {
-    if (m.role === "system") {
-      const txt = typeof m.content === "string" ? m.content : (m.content || []).map(p => p.text || "").join("\n");
-      systemText += (systemText ? "\n" : "") + txt;
-      continue;
-    }
-    const role = m.role === "assistant" ? "model" : "user";
-    const parts = [];
-    if (typeof m.content === "string") {
-      parts.push({ text: m.content });
-    } else if (Array.isArray(m.content)) {
-      for (const item of m.content) {
-        if (item.type === "text" && item.text) {
-          parts.push({ text: item.text });
-        } else if (item.type === "image_url" && item.image_url?.url) {
-          const match = String(item.image_url.url).match(/^data:([^;]+);base64,(.+)$/);
-          if (match) {
-            parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
-          }
-        }
-      }
-    }
-    if (parts.length) contents.push({ role, parts });
-  }
-  return { systemText, contents };
-}
-
 async function tryGoogleDirect({ body, googleKey }) {
   if (!googleKey || body.stream) return null;
   const reqModel = String(body.model || "");
   if (!reqModel.startsWith("google/gemini-")) return null;
 
-  const isVertexKey = googleKey.startsWith("AQ.");
   const rawName = reqModel.replace(/^google\//, "").replace(/:.*$/, "");
-
+  const isGem3 = /^gemini-3/i.test(rawName);
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 22000);
+  const timer = setTimeout(() => ctl.abort(), 16000);
   try {
-    if (!isVertexKey) {
-      // Standard Google AI Studio (AIza...) OpenAI-compatible endpoint
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
-        method: "POST",
-        signal: ctl.signal,
-        headers: {
-          Authorization: `Bearer ${googleKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: rawName,
-          messages: body.messages,
-          temperature: body.temperature ?? 0.2,
-          max_tokens: Math.min(Number(body.max_tokens) || 4000, 8192),
-          ...(body.response_format ? { response_format: body.response_format } : {})
-        })
-      });
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (!data?.choices?.[0]?.message?.content) return null;
-      data._provider = "google-direct";
-      return data;
-    }
-
-    // Vertex AI Express Mode (AQ.... key)
-    const vertexModels = [...new Set([rawName, "gemini-2.5-flash", "gemini-2.0-flash"])];
-    const { systemText, contents } = toVertexContents(body.messages);
-    if (!contents.length) return null;
-
-    const genConfig = {
-      temperature: body.temperature ?? 0.2,
-      maxOutputTokens: Math.min(Number(body.max_tokens) || 4000, 8192)
-    };
-    if (body.response_format?.type === "json_object") {
-      genConfig.responseMimeType = "application/json";
-    }
     const payload = {
-      contents,
-      generationConfig: genConfig,
-      ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {})
+      model: rawName,
+      messages: body.messages,
+      temperature: body.temperature ?? 0.2,
+      max_tokens: Math.min(Number(body.max_tokens) || 4000, 8192),
+      reasoning_effort: isGem3 ? "low" : "none",
+      ...(body.response_format ? { response_format: body.response_format } : {})
     };
-
-    for (const vm of vertexModels) {
-      const url = `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(vm)}:generateContent?key=${encodeURIComponent(googleKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        signal: ctl.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (res.status === 401 || res.status === 403) return null;
-      if (!res.ok) continue;
-      const vData = await res.json();
-      const text = (vData?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
-      if (!text.trim()) continue;
-      const u = vData?.usageMetadata || {};
-      return {
-        id: "vertex-" + Date.now(),
-        model: `google/${vm}`,
-        _provider: "google-vertex-direct",
-        choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }],
-        usage: {
-          prompt_tokens: u.promptTokenCount || 0,
-          completion_tokens: u.candidatesTokenCount || 0,
-          total_tokens: u.totalTokenCount || 0
-        }
-      };
-    }
-    return null;
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+      method: "POST",
+      signal: ctl.signal,
+      headers: {
+        Authorization: `Bearer ${googleKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.choices?.[0]?.message?.content) return null;
+    data._provider = "google-direct";
+    return data;
   } catch {
     return null;
   } finally {
@@ -149,7 +71,7 @@ export default async (req, context) => {
 
   if (!openrouterKey && !googleKey) {
     return Response.json(
-      { error: { message: "Server missing OPENROUTER_API_KEY / GOOGLE_API_KEY secrets in Netlify Environment Variables." } },
+      { error: { message: "Server missing OPENROUTER_API_KEY / GOOGLE_API_KEY secrets." } },
       { status: 500 }
     );
   }
@@ -208,9 +130,14 @@ export default async (req, context) => {
       }
     }
 
-    // Reliable Full-Feature Path & Fallback: OpenRouter (supports Gemini 3.8, GPT-4.1-mini, Claude Haiku, SSE Streaming!)
+    // Reliable Full-Feature Path & Fallback: OpenRouter (with fast minimal reasoning for Gemini 3.x!)
     if (!openrouterKey) {
       return Response.json({ error: { message: "Google Direct unavailable and OPENROUTER_API_KEY is not configured." } }, { status: 502 });
+    }
+
+    const orBody = { ...body };
+    if (String(orBody.model).startsWith("google/gemini-3") && !orBody.reasoning) {
+      orBody.reasoning = { effort: "minimal" };
     }
 
     const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -221,7 +148,7 @@ export default async (req, context) => {
         "HTTP-Referer": context?.site?.url || "https://mia-study.app",
         "X-Title": "MIA Study Pro"
       },
-      body: JSON.stringify(body)
+      body: JSON.stringify(orBody)
     });
 
     return new Response(upstream.body, {

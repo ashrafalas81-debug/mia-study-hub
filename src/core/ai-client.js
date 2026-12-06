@@ -7,10 +7,12 @@ export const KEY_STORE = () => (safeLS.get("mia-remember") === "0" ? safeSS : sa
 export function getProxyUrl() {
   const manual = ($("#proxy-url")?.value || KEY_STORE().get("mia-proxy-url") || DEFAULT_PROXY_URL || "").trim();
   if (manual) return manual.replace(/\/+$/, "");
-  // Auto-use built-in same-origin server proxy ("/api") when hosted on Netlify/HTTPS without a manual local key!
+  // Auto-use built-in same-origin server proxy ("/api") on HTTPS deployments AND local/LAN dev servers when no manual key is entered!
+  const proto = typeof location !== "undefined" ? location.protocol : "";
   const host = typeof location !== "undefined" ? location.hostname : "";
-  const isRemoteHttps = typeof location !== "undefined" && location.protocol === "https:" && host && host !== "localhost" && host !== "127.0.0.1";
-  if (isRemoteHttps && !getKeys().openrouter) return "/api";
+  const isLocalServer = proto === "http:" && (host === "localhost" || host === "127.0.0.1" || host.startsWith("192.168.") || host.startsWith("10."));
+  const isRemoteHttps = proto === "https:" && Boolean(host) && !host.endsWith(".github.io");
+  if ((isRemoteHttps || isLocalServer) && !getKeys().openrouter) return "/api";
   return "";
 }
 
