@@ -7,7 +7,7 @@ export async function callMcOR({
   system,
   prompt,
   maxTokens = 6800,
-  reasoningEffort = "none",
+  reasoningEffort = "minimal",
   signal
 }) {
   await ensureLiveModels(false);
@@ -92,7 +92,7 @@ Return STRICT JSON:
     }
   ]
 }
-SLIDES (${firstN}–${lastN}):\n${JSON.stringify(slides.map(s => ({ n: s.n, text: (s.text || "").slice(0, 950) })))}`;
+SLIDES (${firstN}–${lastN}):\n${JSON.stringify(slides.map(s => ({ n: s.n, text: (s.text || "").slice(0, 1600) })))}`;
 }
 
 export function mcConceptsSystem(opts) {
@@ -142,7 +142,7 @@ export async function generateMasterClassBook({
   signal,
   onProgress
 }) {
-  const mcRole = opts.role || "claude";
+  const mcRole = opts.role || "gemini";
   const SECTION_SIZE = 18;
   const slideSections = [];
   for (let i = 0; i < slice.length; i += SECTION_SIZE) slideSections.push(slice.slice(i, i + SECTION_SIZE));
@@ -223,7 +223,8 @@ export async function generateMasterClassBook({
   const cSys = mcConceptsSystem(opts);
   const concepts = [];
   let doneBatches = 0;
-  await Promise.all(cBatches.map(async group => {
+  let lastBatchErr = null;
+  const runConceptBatch = async group => {
     const payload = group.map(c => ({
       ...c,
       slides_data: (c.source_slides || []).map(sn => {
@@ -237,13 +238,35 @@ export async function generateMasterClassBook({
       system: cSys,
       prompt: "Generate easy, ZERO-SKIP Master Class concepts covering EVERY slide and detail below:\n" + JSON.stringify(payload),
       maxTokens: 7000,
-      reasoningEffort: opts.depth === "deep" ? "low" : "none",
+      reasoningEffort: opts.depth === "deep" ? "low" : "minimal",
       signal
     });
-    for (const c of res.concepts || []) concepts.push(c);
+    return res.concepts || [];
+  };
+
+  const batchSettled = await Promise.allSettled(cBatches.map(async group => {
+    let items;
+    try {
+      items = await runConceptBatch(group);
+    } catch (e) {
+      if (e?.code === "aborted" || e?.name === "AbortError") throw e;
+      console.warn("[MIA MC batch retry]", e?.message || e);
+      items = await runConceptBatch(group);
+    }
     doneBatches++;
     onProgress?.({ pct: 32 + Math.round((doneBatches / cBatches.length) * 62) });
+    return items;
   }));
+
+  for (const r of batchSettled) {
+    if (r.status === "fulfilled") {
+      for (const c of r.value) concepts.push(c);
+    } else {
+      lastBatchErr = r.reason;
+      console.warn("[MIA MC batch failed]", r.reason?.message || r.reason);
+    }
+  }
+  if (!concepts.length && lastBatchErr) throw lastBatchErr;
 
   const orderMap = new Map(planned.map((c, idx) => [c.concept_id, idx]));
   concepts.sort((a, b) => (orderMap.get(a.concept_id) ?? 999) - (orderMap.get(b.concept_id) ?? 999));

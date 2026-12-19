@@ -77,10 +77,7 @@ export function formatZatounaHtml(raw, { forPdf = false } = {}) {
     return renderPlainAndBold(p);
   }).join("");
 
-  html = html
-    .replace(/(?:^|(?<=[\s،؛:(]))(?:الـ|ال)\s*(?=<(?:code|bdi)[^>]*class="(?:med-term|zt-pdf-en)")/g, "الـ ")
-    .replace(/(والـ|بالـ|للـ|فالـ|وال|بال|لل)\s*(?=<(?:code|bdi)[^>]*class="(?:med-term|zt-pdf-en)")/g, "$1 ")
-    .replace(/\.\s*،/g, "،");
+  html = html.replace(/\.\s*،/g, "،");
 
   if (forPdf) {
     html = html.replace(/⬅️|⬅|➡️|➡|->|=>/g, `<span class="zt-pdf-arr">&#x200F;←&#x200F;</span>`);
@@ -198,7 +195,7 @@ export async function generateZatounaData({ slidesSlice, from, to, title, settin
   let doneChunks = 0;
   onProgress({ pct: 25, text: `🫒 جاري تنظيم وربط سلايد ${from}–${to} في محطات وجمل ذكية مترابطة…` });
 
-  const chunkResults = await Promise.all(chunks.map(async (ch, idx) => {
+  const runChunk = async (ch, idx) => {
     const prompt = buildZatounaChunkPrompt(ch, idx, chunks.length, title);
     const res = await PROVIDERS.openrouter.generate({
       model: fastModel,
@@ -208,17 +205,38 @@ export async function generateZatounaData({ slidesSlice, from, to, title, settin
       text: prompt,
       maxTokens: 6400,
       temperature: 0.25,
-      reasoningEffort: "none",
+      reasoningEffort: "minimal",
       signal,
       timeoutMs: 62000
     });
+    return parseJsonLoose(res.text);
+  };
+
+  let lastChunkErr = null;
+  const settledChunks = await Promise.allSettled(chunks.map(async (ch, idx) => {
+    let parsed;
+    try {
+      parsed = await runChunk(ch, idx);
+    } catch (e) {
+      if (e?.code === "aborted" || e?.name === "AbortError") throw e;
+      console.warn("[MIA ZT chunk retry]", e?.message || e);
+      parsed = await runChunk(ch, idx);
+    }
     doneChunks++;
     onProgress({
       pct: Math.round(25 + (doneChunks / chunks.length) * 68),
       text: chunks.length > 1 ? `🫒 تم تنظيم جزء ${doneChunks}/${chunks.length}…` : `🫒 تم استخراج وتنسيق الزتونة…`
     });
-    return parseJsonLoose(res.text);
+    return parsed;
   }));
+
+  const chunkResults = settledChunks.map(r => {
+    if (r.status === "fulfilled") return r.value;
+    lastChunkErr = r.reason;
+    console.warn("[MIA ZT chunk failed]", r.reason?.message || r.reason);
+    return null;
+  });
+  if (chunkResults.every(r => !r) && lastChunkErr) throw lastChunkErr;
 
   const seenFingerprints = new Set();
   const mergedSections = [];

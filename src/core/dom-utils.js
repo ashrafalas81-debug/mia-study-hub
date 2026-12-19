@@ -28,8 +28,8 @@ export const DEFAULT_SETTINGS = {
   version: 15,
   lanes: [
     { id: "or_gemini", provider: "openrouter", model: "google/gemini-3.8-flash", concurrency: 10, vision: true },
-    { id: "or_gpt", provider: "openrouter", model: "openai/gpt-4.1-mini", concurrency: 6, vision: false, reserve: true },
-    { id: "or_claude", provider: "openrouter", model: "anthropic/claude-haiku-4.5", concurrency: 4, vision: false, reserve: true }
+    { id: "or_fast", provider: "openrouter", model: "google/gemini-3.5-flash-lite", concurrency: 8, vision: true, reserve: true },
+    { id: "or_deep", provider: "openrouter", model: "google/gemini-4-hydrogen", concurrency: 5, vision: true, reserve: true }
   ],
   maxPages: 1000,
   imageLongEdge: 1100,

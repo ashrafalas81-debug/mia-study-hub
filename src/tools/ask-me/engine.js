@@ -62,7 +62,12 @@ import { recordUsageCost } from "../../core/cost-ledger.js";
     [/خلي|غشاء|ميتوكوندريا|نواة|مستقبل|نسيج|طلائي/, ["cell", "membrane", "mitochondri", "nucleus", "receptor", "channel", "epithel", "connective", "histolog"]],
     [/التهاب|عدوى|بكتير|فيروس|مناع|مضاد|ورم|سرطان/, ["inflammat", "infect", "bacteri", "virus", "immun", "antibod", "antigen", "tumor", "neoplas", "cancer", "necrosis", "apoptosis"]],
     [/دواء|علاج|جرعه|اعراض|جانبي|موانع|تشخيص/, ["drug", "treatment", "therapy", "mechanism", "dose", "side effect", "adverse", "contraindicat", "diagnos", "clinical"]],
-    [/بحث|دراس|عينه|تجرب|احصاء|مجموع/, ["study", "research", "design", "cohort", "trial", "randomized", "case-control", "cross-sectional", "bias", "sample"]]
+    [/بحث|دراس|عينه|تجرب|احصاء|مجموع/, ["study", "research", "design", "cohort", "trial", "randomized", "case-control", "cross-sectional", "bias", "sample"]],
+    [/متوسط|وسيط|منوال|انحراف|تباين|تشتت|مدى|مئين|توزيع|تكرار|منحنى|التواء|مركزيه|مركزية/, ["mean", "median", "mode", "standard deviation", "variance", "range", "iqr", "percentile", "quartile", "distribution", "skewed", "central tendency", "descriptive", "frequency", "histogram", "normal", "outlier"]],
+    [/بكتيريا|ميكروب|طفيل|طفيليات|فطر|عدوى|جدار|صبغ|جرام|سبور/, ["bacteria", "gram", "microbe", "parasite", "protozoa", "helminth", "fungus", "spore", "capsule", "flagella", "plasmid", "virulence", "toxin", "culture"]],
+    [/جنين|تكوين|تخصيب|مضغه|مشيمه|طبقه|انسجه جنينيه|نمو/, ["embryo", "fertiliz", "blastocyst", "gastrul", "ectoderm", "mesoderm", "endoderm", "placenta", "neural tube", "somite", "teratogen", "zygote", "cleavage"]],
+    [/مخ|مخيخ|جذع|حبل شوكي|قشره|نخاع|بطينات|سحايا|قحفي|حسي|حركي/, ["brain", "cerebr", "cerebell", "brainstem", "spinal", "cortex", "medulla", "pons", "midbrain", "ventricle", "meninges", "cranial", "sensory", "motor", "tract", "thalam"]],
+    [/فارما|امتصاص|توزيع|استقلاب|اطراح|مستقبل|ناهض|ضاد|نصف عمر|تسمم|تفاعل دوائي/, ["pharmacokinet", "pharmacodynam", "absorption", "bioavailability", "distribution", "metabolism", "excretion", "half-life", "agonist", "antagonist", "potency", "efficacy", "clearance", "first-pass", "toxicity"]]
   ];
 
   function expandBilingualQueryTerms(userQuery) {
@@ -159,7 +164,7 @@ import { recordUsageCost } from "../../core/cost-ledger.js";
     const t0 = Date.now();
     await ensureLiveModels(false);
     const s = settings;
-    const candidates = [...new Set([s.lanes[0].model, s.lanes[1].model, s.lanes[2].model, "google/gemini-3.8-flash", "google/gemini-3.7-flash", "openai/gpt-4.1-mini"].filter(Boolean))];
+    const candidates = [...new Set([s.lanes[0].model, s.lanes[1].model, s.lanes[2].model, "google/gemini-3.8-flash", "google/gemini-4-hydrogen", "google/gemini-3.5-flash-lite"].filter(Boolean))];
     const headers = buildAuthHeaders({ "Content-Type": "application/json" });
     const safeHistory = sanitizeChatHistoryForApi(historyMessages);
     if (!safeHistory.length) throw new Error("اكتب سؤالك الأول");
@@ -179,16 +184,21 @@ import { recordUsageCost } from "../../core/cost-ledger.js";
         usage: { include: true },
         stream: true
       };
-      // Prevent Gemini 2.5 Flash from burning hidden reasoning tokens & stalling/returning empty content!
-      if (/google\/gemini-2\.5|google\/gemini-3|openai\/o|gpt-5/i.test(candModel)) {
-        body.reasoning = { effort: "none" };
+      // Enforce minimal reasoning on Gemini 3/4/helium so OpenRouter NEVER returns HTTP 400!
+      if (/^google\/gemini-(3|4|helium)/i.test(candModel)) {
+        body.reasoning = { effort: "minimal" };
       }
 
       let res = await fetch(apiUrl("/chat/completions"), { method: "POST", headers, body: JSON.stringify(body), signal });
       if (res.status === 400) {
-        body.messages[0].content = systemText;
-        delete body.usage;
-        delete body.reasoning;
+        const err400 = await res.clone().text().catch(() => "");
+        if (/reasoning/i.test(err400)) {
+          body.reasoning = { effort: "minimal" };
+        } else {
+          body.messages[0].content = systemText;
+          delete body.usage;
+          delete body.reasoning;
+        }
         res = await fetch(apiUrl("/chat/completions"), { method: "POST", headers, body: JSON.stringify(body), signal });
       }
       if (!res.ok) {

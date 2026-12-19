@@ -15,10 +15,39 @@ export function initTestMeTool(ctx) {
   let EXAM_STATE = {
     questions: [], answers: {}, flags: new Set(), curIdx: 0, submitted: false,
     feedback: "end", allowTr: true,
-    timerId: null, startTime: 0, limitSec: 0, remSec: 0,
+    timerId: null, startTime: 0, elapsedSec: 0, limitSec: 0, remSec: 0,
     title: "", from: 1, to: 1, isRemedial: false
   };
   let EXAM_REVIEW_FILTER = "all"; // "all" | "wrong" | "right"
+
+  function resolveAnswerIndex(q, baseOpts) {
+    const raw = q?.answer_index !== undefined && q?.answer_index !== null ? q.answer_index : q?.answer;
+    if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw < baseOpts.length) {
+      return Math.floor(raw);
+    }
+    const str = String(raw ?? "").trim();
+    if (/^\d+$/.test(str)) {
+      const n = Number(str);
+      if (n >= 0 && n < baseOpts.length) return n;
+    }
+    const ltrMatch = str.match(/^([A-Da-d])(?:\b|[.)\-:])/);
+    if (ltrMatch) {
+      const idx = "ABCD".indexOf(ltrMatch[1].toUpperCase());
+      if (idx >= 0 && idx < baseOpts.length) return idx;
+    }
+    if (baseOpts.length === 2 && /^(true|false)$/i.test(str)) {
+      return /^true$/i.test(str) ? 0 : 1;
+    }
+    const low = str.toLowerCase();
+    if (low) {
+      const txtIdx = baseOpts.findIndex(o => {
+        const ol = String(o || "").toLowerCase();
+        return ol === low || ol.includes(low) || (ol.length >= 4 && low.includes(ol));
+      });
+      if (txtIdx >= 0) return txtIdx;
+    }
+    return 0;
+  }
 
   async function persistExamState() {
     if (!appState.picked?.job || !EXAM_STATE.questions.length) return;
@@ -31,6 +60,7 @@ export function initTestMeTool(ctx) {
       feedback: EXAM_STATE.feedback,
       allowTr: EXAM_STATE.allowTr,
       startTime: EXAM_STATE.startTime,
+      elapsedSec: EXAM_STATE.elapsedSec || 0,
       limitSec: EXAM_STATE.limitSec,
       remSec: EXAM_STATE.remSec,
       title: EXAM_STATE.title,
@@ -41,7 +71,7 @@ export function initTestMeTool(ctx) {
     await store.saveJob(appState.picked.job, true);
   }
 
-  function refreshExamResumeUI() {
+  async function refreshExamResumeUI() {
     const sess = appState.picked?.job?.examSession;
     const banner = $("#ex-resume-banner");
     const savedRepBtn = $("#ex-open-saved-report-btn");
@@ -59,6 +89,7 @@ export function initTestMeTool(ctx) {
         flags: new Set(sess.flags || []),
         timerId: null
       };
+      await warmExamSlideImages(EXAM_STATE.questions.filter(q => q.is_visual).map(q => q.slide));
       renderSubmittedExamReportAndList();
     } else {
       banner.hidden = true;
@@ -218,7 +249,7 @@ export function initTestMeTool(ctx) {
     const feedback = remedialSlides ? "instant" : $("#ex-feedback").value;
     const timerMode = remedialSlides ? "none" : $("#ex-timer-mode").value;
     const allowTr = $("#ex-allow-tr").checked;
-    const reasoningEffort = /صعب/.test(diff) ? "low" : "none";
+    const reasoningEffort = /صعب/.test(diff) ? "low" : "minimal";
 
     stopExamTimer();
     appState.toolAbort = new AbortController();
@@ -251,7 +282,10 @@ export function initTestMeTool(ctx) {
       let practicalSlidesTxt = "";
       if (diagSlice.length && (typeKey === "practical_images" || (typeKey === "smart_mix" && count >= 8))) {
         practicalCount = typeKey === "practical_images" ? Math.min(count, Math.max(4, diagSlice.length * 2)) : Math.min(3, diagSlice.length);
-        const pickedDiagSlides = diagSlice.slice(0, 4);
+        const maxDiagPick = 6;
+        const pickedDiagSlides = diagSlice.length <= maxDiagPick
+          ? diagSlice.slice()
+          : Array.from({ length: maxDiagPick }, (_, i) => diagSlice[Math.round(i * (diagSlice.length - 1) / (maxDiagPick - 1))]);
         let pdfDocTmp = null;
         if (appState.picked.fileKind === "pdf") { try { pdfDocTmp = await openJobPdfDoc(appState.picked.job?.id); } catch {} }
         try {
@@ -298,7 +332,7 @@ export function initTestMeTool(ctx) {
 
       EXAM_STATE = {
         questions: [], answers: {}, flags: new Set(), curIdx: 0, submitted: false,
-        feedback, allowTr, timerId: null, startTime: Date.now(), limitSec: 0, remSec: 0,
+        feedback, allowTr, timerId: null, startTime: Date.now(), elapsedSec: 0, limitSec: 0, remSec: 0,
         title: appState.picked.title || appState.picked.name.replace(/\.(pdf|pptx|docx|txt)$/i, ""), from, to,
         isRemedial: !!remedialSlides
       };
@@ -364,7 +398,7 @@ NEVER include A./B./C./D. prefixes inside "options". For "tf", options MUST be [
         seenStems.add(key);
         const isTf = q.type === "tf" || q.options.length === 2;
         const baseOpts = isTf ? ["True", "False"] : q.options.slice(0, 4).map(cleanOpt);
-        const baseAns = Math.max(0, Math.min(baseOpts.length - 1, Number(q.answer_index) || 0));
+        const baseAns = resolveAnswerIndex(q, baseOpts);
         const sh = isTf ? { options: baseOpts, answer: baseAns } : shuffleOptionsSafe(baseOpts, baseAns);
         const isVis = Boolean(q.is_visual || q.type === "practical");
 
@@ -616,6 +650,7 @@ NEVER include A./B./C./D. prefixes inside "options". For "tf", options MUST be [
   async function finalizeExam() {
     if (EXAM_STATE.submitted) return;
     EXAM_STATE.submitted = true;
+    EXAM_STATE.elapsedSec = Math.max(1, Math.round((Date.now() - (EXAM_STATE.startTime || Date.now())) / 1000));
     stopExamTimer();
     closeExamFullscreen();
     renderSubmittedExamReportAndList();
@@ -689,7 +724,7 @@ NEVER include A./B./C./D. prefixes inside "options". For "tf", options MUST be [
       out.append(card);
     });
 
-    const elapsedSec = Math.max(1, Math.round((Date.now() - (EXAM_STATE.startTime || Date.now())) / 1000));
+    const elapsedSec = EXAM_STATE.elapsedSec || Math.max(1, Math.round((Date.now() - (EXAM_STATE.startTime || Date.now())) / 1000));
     const pct = Math.round((correct / qs.length) * 100);
     const ringColor = pct >= 85 ? "#059669" : pct >= 65 ? "#D97706" : "#E11D48";
     const [gradeTxt, gradeCls] = pct >= 85 ? ["ممتاز · جاهز للجنة 🏆", "hi"] : pct >= 65 ? ["جيد جداً · راجع أخطاءك 👍", "mid"] : ["يحتاج لتثبيت نقاط الضعف 💪", "lo"];

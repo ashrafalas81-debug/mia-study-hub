@@ -307,7 +307,7 @@ export function initAskMeTool(ctx) {
       toolsRow.innerHTML = "";
       if (metaInfo && metaInfo.usd !== undefined) {
         toolsRow.append(el("span", {
-          class: "cost-inline-pill",
+          class: "cost-inline-pill dev-only dev-inline",
           style: "font-size:11.5px;padding:2px 9px;",
           text: `💰 ${fmtUsd(metaInfo.usd)} · ${(metaInfo.model || "").split("/").pop()}`
         }));
@@ -612,9 +612,10 @@ export function initAskMeTool(ctx) {
     $("#inline-ask-drawer").hidden = true;
     if (iaskRec) { try { iaskRec.onend = null; iaskRec.stop(); } catch {} iaskRec = null; }
     $("#iask-mic-btn")?.classList.remove("rec-active");
-    // Restore floating pill if we're in an eligible view
-    const inEligible = !$("#job").hidden || !$("#view-mc").hidden || !$("#view-zt").hidden;
-    if ($("#fab-inline-ask") && appState.picked && inEligible) $("#fab-inline-ask").hidden = false;
+    // Restore floating pill ONLY when active view is in its "studio" stage!
+    const activeEl = ["#job", "#view-mc", "#view-zt"].map(sel => $(sel)).find(el => el && !el.hidden);
+    const inEligibleStudio = Boolean(activeEl && activeEl.dataset.activeStage === "studio");
+    if ($("#fab-inline-ask") && appState.picked && inEligibleStudio) $("#fab-inline-ask").hidden = false;
   }
 
   async function syncInlineAskSlideUI(slideNum) {
@@ -657,13 +658,15 @@ export function initAskMeTool(ctx) {
       : `مرتبط بـ Slide ${IASK_SLIDE} · اضغط على أي مصطلح لسماع نطقه 🔊`;
 
     const msgBox = $("#iask-messages");
-    if (!msgBox.children.length) {
-      const saved = (appState.picked.job?.chatHistory || []).slice(-6);
+    if (!IASK_BUSY) {
+      msgBox.innerHTML = "";
+      const sourceHist = CHAT_HISTORY.length ? CHAT_HISTORY : (appState.picked.job?.chatHistory || []);
+      const saved = sourceHist.slice(-10);
       if (saved.length) {
         for (const m of saved) {
           if (m.role === "user") {
             msgBox.append(el("div", { class: "ask-msg-row user" },
-              el("div", { class: "ask-bubble-user", style: "font-size:14px;padding:9px 13px;", text: m.display || m.content || "" })
+              el("div", { class: "ask-bubble-user", style: "font-size:14px;padding:9px 13px;", text: m.display || (typeof m.content === "string" ? m.content : "") })
             ));
           } else if (m.role === "assistant") {
             const bDiv = el("div", { class: "md", html: renderAskMarkdown(m.content, false) });
@@ -763,7 +766,7 @@ export function initAskMeTool(ctx) {
       botMd.innerHTML = renderAskMarkdown(res.text || "(لم يصل رد)", false);
       botMeta.innerHTML = "";
       botMeta.append(el("span", {
-        class: "cost-inline-pill", style: "font-size:11px;padding:2px 8px;",
+        class: "cost-inline-pill dev-only dev-inline", style: "font-size:11px;padding:2px 8px;",
         text: `💰 ${fmtUsd(res.usd)} (~${fmtEgpHint(res.usd)})`
       }));
       botMeta.hidden = false;

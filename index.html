@@ -468,9 +468,9 @@
               <div class="dev-only">
                 <label>الموديل</label>
                 <select id="mc-model">
-                  <option value="gemini" selected>Gemini 3.8 Flash (الأحدث)</option>
-                  <option value="gpt">GPT-4.1-mini</option>
-                  <option value="claude">Claude Haiku 4.5</option>
+                  <option value="gemini" selected>Gemini 3.8 Flash (سريع ومتوازن)</option>
+                  <option value="gpt">Gemini 3.5 Flash-Lite (أسرع استجابة)</option>
+                  <option value="claude">Gemini 4 Hydrogen (شرح عميق ومتقدم)</option>
                 </select>
               </div>
               <div>
@@ -1090,15 +1090,18 @@
     return s;
   }
   function loadAdv() {
-    let savedChat = safeLS.get("mia-v18-or-chat") || "";
-    // Auto-upgrade retired Gemini 2.5 Flash default to live Gemini 3.8 Flash!
-    if (/^google\/gemini-2\.5-flash$/i.test(savedChat)) {
-      savedChat = DEFAULT_SETTINGS.lanes[0].model;
-      safeLS.set("mia-v18-or-chat", savedChat);
-    }
-    $("#m-chat").value = savedChat || DEFAULT_SETTINGS.lanes[0].model;
-    $("#m-vision").value = safeLS.get("mia-v18-or-vision") || DEFAULT_SETTINGS.lanes[1].model;
-    $("#m-backup").value = safeLS.get("mia-v18-or-backup") || DEFAULT_SETTINGS.lanes[2].model;
+    const staleRx = /^(google\/gemini-2\.|openai\/gpt-4|anthropic\/claude-)/i;
+    const upgradeSlot = (lsKey, fallback) => {
+      let val = safeLS.get(lsKey) || "";
+      if (!val || staleRx.test(val)) {
+        val = fallback;
+        safeLS.set(lsKey, val);
+      }
+      return val;
+    };
+    $("#m-chat").value = upgradeSlot("mia-v18-or-chat", DEFAULT_SETTINGS.lanes[0].model);
+    $("#m-vision").value = upgradeSlot("mia-v18-or-vision", DEFAULT_SETTINGS.lanes[1].model);
+    $("#m-backup").value = upgradeSlot("mia-v18-or-backup", DEFAULT_SETTINGS.lanes[2].model);
   }
   $("#m-chat").onchange = () => safeLS.set("mia-v18-or-chat", $("#m-chat").value.trim());
   $("#m-vision").onchange = () => safeLS.set("mia-v18-or-vision", $("#m-vision").value.trim());
@@ -1283,7 +1286,8 @@
     setActiveWorld(VIEW_WORLD_MAP[v] || "hub");
     $("#btn-back-hub").hidden = (v === "view-hub");
     $("#top-subtitle").textContent = VIEW_TITLES[v] || "";
-    const allowInlineAsk = (v === "job" || v === "view-mc" || v === "view-zt") && !!appState.picked;
+    const activeStage = $("#" + v)?.dataset?.activeStage;
+    const allowInlineAsk = (v === "job" || v === "view-mc" || v === "view-zt") && !!appState.picked && activeStage === "studio";
     if ($("#fab-inline-ask")) $("#fab-inline-ask").hidden = !allowInlineAsk;
     if (!allowInlineAsk && $("#inline-ask-drawer")) $("#inline-ask-drawer").hidden = true;
     if (v === "view-hub") {

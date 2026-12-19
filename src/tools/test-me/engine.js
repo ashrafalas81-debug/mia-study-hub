@@ -40,10 +40,10 @@ import { ensureLiveModels, parseJsonLoose, PROVIDERS } from "../../core/ai-clien
   }
 
 
-  async function callExOR({ role = "quiz", system, prompt, settings, labeledImages = [], reasoningEffort = "none", maxTokens = 4800, signal }) {
+  async function callExOR({ role = "quiz", system, prompt, settings, labeledImages = [], reasoningEffort = "minimal", maxTokens = 4800, signal }) {
     await ensureLiveModels(false);
     const s = settings;
-    // Primary fast + cost-efficient model (Gemini 3.8 Flash) with automatic fallback to GPT-4.1-mini & Claude Haiku!
+    // Primary fast + cost-efficient model (Gemini 3.8 Flash) with automatic fallback to Flash-Lite & Gemini 4 Hydrogen!
     const model = s.lanes[0].model;
     const fallbacks = [...new Set([model, s.lanes[1].model, s.lanes[2].model])];
     const res = await PROVIDERS.openrouter.generate({

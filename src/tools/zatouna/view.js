@@ -58,6 +58,7 @@ export function initZatounaTool(ctx) {
     if (!stage) return;
     if (ACTIVE_ZT_FILTER !== "all") ZT_CUR_SEC = -1;
 
+    let totalVisibleNodes = 0;
     for (const secEl of stage.querySelectorAll(".zt-sec-block")) {
       let visibleInSec = 0;
       for (const card of secEl.querySelectorAll(".zt-node")) {
@@ -72,11 +73,34 @@ export function initZatounaTool(ctx) {
         card.hidden = !show;
         if (show) visibleInSec++;
       }
+      totalVisibleNodes += visibleInSec;
       secEl.hidden = (ZT_CUR_SEC >= 0) ? (ZT_SEC_BLOCKS.indexOf(secEl) !== ZT_CUR_SEC) : (visibleInSec === 0);
     }
     const cBox = stage.querySelector(".zt-contrast-card");
+    const showContrast = !(ACTIVE_ZT_FILTER === "all" || ACTIVE_ZT_FILTER === "compare" || ACTIVE_ZT_FILTER === "exam") ? false : true;
     if (cBox && ZT_CUR_SEC < 0) {
-      cBox.hidden = !(ACTIVE_ZT_FILTER === "all" || ACTIVE_ZT_FILTER === "compare" || ACTIVE_ZT_FILTER === "exam");
+      cBox.hidden = !showContrast;
+    }
+    let emptyEl = stage.querySelector("#zt-empty-filter");
+    const isEmpty = (ZT_CUR_SEC < 0) && totalVisibleNodes === 0 && !(cBox && !cBox.hidden);
+    if (isEmpty) {
+      if (!emptyEl) {
+        emptyEl = el("div", {
+          id: "zt-empty-filter",
+          style: "background:#fff;border:1.5px dashed #CBD5E1;border-radius:16px;padding:28px 18px;text-align:center;color:var(--muted);font-weight:700;margin:12px 0;"
+        },
+          el("p", { style: "margin:0 0 10px;", text: "لا توجد نقاط مطابقة لهذا الفلتر في هذا الجزء — اضغط «الكل» لعرض المحاضرة." }),
+          el("button", {
+            type: "button", class: "secondary", style: "min-height:36px;padding:5px 16px;font-size:13px;",
+            text: "عرض الكل",
+            onclick: () => applyZatounaFilter("all")
+          })
+        );
+        stage.append(emptyEl);
+      }
+      emptyEl.hidden = false;
+    } else if (emptyEl) {
+      emptyEl.hidden = true;
     }
   }
 

@@ -47,8 +47,8 @@ export async function ensureSlidesReadyForTools(targetSlideNums = null, onStatus
     if (p.ocrText) return false;
     if (p.slideType === "pure_image") return true;
     if (!readDiag || p.slideType !== "diagram_text") return false;
-    // Smart Conditional OCR: When onlyMissingText=true (Zatouna/Master Class/Test Me), skip slides that ALREADY have rich PDF text!
-    return onlyMissingText ? ((p.chars || 0) < 140) : true;
+    // Smart Conditional OCR: Read diagram slides even when they carry titles/bullets (< 550 chars)!
+    return onlyMissingText ? ((p.chars || 0) < 550) : true;
   });
 
   if (needOcrPages.length && hasApiAccess()) {
@@ -109,7 +109,7 @@ export async function ensureSlidesReadyForTools(targetSlideNums = null, onStatus
               }
             }
           }
-        } catch {}
+        } catch (e) { console.warn("[MIA OCR]", e?.message || e); }
         doneCount += grp.length;
         if (onStatus) onStatus(`🔍 بنقرأ الصور والرسومات (${Math.min(doneCount, needOcrPages.length)} / ${needOcrPages.length})…`);
       };

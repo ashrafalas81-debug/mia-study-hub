@@ -3,9 +3,10 @@
  * ==============================================================================
  * - Reads OPENROUTER_API_KEY and GOOGLE_API_KEY ONLY from server-side Secrets!
  * - Zero API keys ever touch GitHub or the student's browser.
- * - Speed Engine: Tries Google Direct (generativelanguage.googleapis.com OpenAI-compat
- *   endpoint — works with BOTH AIza and AQ. keys!) first for Gemini requests, and falls
- *   back instantaneously to OpenRouter (with minimal reasoning on Gemini 3.x) for 100% uptime.
+ * - Speed Router:
+ *   * `google/gemini-3.5-flash-lite` (non-stream) -> Google Direct FIRST (~0.8s)
+ *   * `google/gemini-3.8-flash` / `google/gemini-4-*` / SSE -> OpenRouter FIRST (with minimal reasoning enforced!)
+ *   * Rescue fallback -> Google Direct `gemini-3.5-flash-lite` (live & fast!)
  */
 
 const ALLOWED_MODEL_PREFIXES = [
@@ -22,22 +23,32 @@ function isAllowedModel(modelId) {
   return ALLOWED_MODEL_PREFIXES.some(p => modelId.startsWith(p));
 }
 
-async function tryGoogleDirect({ body, googleKey }) {
+function normalizeOrReasoning(orBody, modelStr) {
+  if (/^google\/gemini-(3|4|helium)/i.test(modelStr)) {
+    if (!orBody.reasoning || orBody.reasoning.effort === "none") {
+      orBody.reasoning = { effort: "minimal" };
+    }
+  }
+  return orBody;
+}
+
+async function tryGoogleDirect({ body, googleKey, modelOverride = null }) {
   if (!googleKey || body.stream) return null;
-  const reqModel = String(body.model || "");
+  const reqModel = String(modelOverride || body.model || "");
   if (!reqModel.startsWith("google/gemini-")) return null;
 
   const rawName = reqModel.replace(/^google\//, "").replace(/:.*$/, "");
-  const isGem3 = /^gemini-3/i.test(rawName);
+  const isFlashLite = /flash-lite/i.test(rawName);
+  const isGem3Or4 = /^gemini-(3|4|helium)/i.test(rawName);
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 16000);
+  const timer = setTimeout(() => ctl.abort(), 12000);
   try {
     const payload = {
       model: rawName,
       messages: body.messages,
       temperature: body.temperature ?? 0.2,
       max_tokens: Math.min(Number(body.max_tokens) || 4000, 8192),
-      reasoning_effort: isGem3 ? "low" : "none",
+      ...(!isFlashLite && isGem3Or4 ? { reasoning_effort: "low" } : {}),
       ...(body.response_format ? { response_format: body.response_format } : {})
     };
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
@@ -91,7 +102,8 @@ export default async (req, context) => {
       return Response.json({
         data: [
           { id: "google/gemini-3.8-flash", architecture: { input_modalities: ["text", "image"] } },
-          { id: "google/gemini-2.5-flash", architecture: { input_modalities: ["text", "image"] } }
+          { id: "google/gemini-3.5-flash-lite", architecture: { input_modalities: ["text", "image"] } },
+          { id: "google/gemini-4-hydrogen", architecture: { input_modalities: ["text", "image"] } }
         ]
       });
     }
@@ -104,7 +116,7 @@ export default async (req, context) => {
     });
   }
 
-  // 2. Dual-Provider Chat Completions (Google Direct Fast-Path -> OpenRouter Fallback & SSE)
+  // 2. Dual-Provider Chat Completions
   if (req.method === "POST" && path === "/chat/completions") {
     let body;
     try {
@@ -120,11 +132,8 @@ export default async (req, context) => {
     }
     body.max_tokens = Math.min(Number(body.max_tokens) || 4000, 9500);
 
-    // Smart Speed Router:
-    // - Gemini 2.5 / Flash-Lite -> Google Direct FIRST (~1s!) with OpenRouter fallback
-    // - Gemini 3.8 / 3.7 -> OpenRouter FIRST (~2s minimal reasoning) with Google Direct instant rescue fallback!
     const modelStr = String(body.model || "");
-    const preferGoogleFirst = Boolean(googleKey) && !body.stream && modelStr.startsWith("google/gemini-") && !modelStr.startsWith("google/gemini-3.8") && !modelStr.startsWith("google/gemini-3.7");
+    const preferGoogleFirst = Boolean(googleKey) && !body.stream && /flash-lite/i.test(modelStr);
     if (preferGoogleFirst) {
       const directResult = await tryGoogleDirect({ body, googleKey });
       if (directResult) {
@@ -135,10 +144,7 @@ export default async (req, context) => {
     }
 
     if (openrouterKey) {
-      const orBody = { ...body };
-      if (modelStr.startsWith("google/gemini-3") && !orBody.reasoning) {
-        orBody.reasoning = { effort: "minimal" };
-      }
+      const orBody = normalizeOrReasoning({ ...body }, modelStr);
 
       const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
@@ -163,9 +169,9 @@ export default async (req, context) => {
       }
     }
 
-    // Instant Google Direct Rescue Fallback (gemini-2.5-flash ~1s!)
+    // Instant Google Direct Rescue Fallback (gemini-3.5-flash-lite ~0.8s!)
     if (googleKey && !body.stream) {
-      const rescue = await tryGoogleDirect({ body: { ...body, model: "google/gemini-2.5-flash" }, googleKey });
+      const rescue = await tryGoogleDirect({ body, googleKey, modelOverride: "google/gemini-3.5-flash-lite" });
       if (rescue) {
         return Response.json(rescue, {
           headers: { "Cache-Control": "no-store", "X-MIA-Provider": "google-direct-fallback" }

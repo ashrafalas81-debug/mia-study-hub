@@ -67,14 +67,14 @@ export class ProviderError extends Error {
 }
 
 export const ERROR_TEXT = {
-  invalid_key: "مفتاح OpenRouter غير صالح أو تم إلغاؤه من حسابك — افتح ⚙️ وحط مفتاح شغال.",
-  no_credit: "رصيد حساب OpenRouter أو حد المفتاح (Key Limit) خلص — زوّد الرصيد أو ارفع حد المفتاح من OpenRouter.",
+  invalid_key: "تعذّر التحقق من اتصال السيرفر حالياً — أعد المحاولة بعد قليل.",
+  no_credit: "خدمة الذكاء الاصطناعي وصلت للحد المؤقت — حاول مرة تانية لاحقاً.",
   rate_limit: "ضغط طلبات مؤقت — بنحول لموديل بديل تلقائياً.",
-  quota: "الحد اليومي للمفتاح خلص.",
+  quota: "تم الوصول للحد اليومي مؤقتاً — حاول مرة أخرى لاحقاً.",
   network: "الاتصال بالإنترنت اتقطع أو ضعيف.",
   timeout: "الاستجابة اتأخرت — بنعيد المحاولة تلقائياً.",
   bad_output: "الرد ناقص — بنعيد المحاولة.",
-  model: "الموديل المختار مرفوض في منطقتك أو غير متاح — بنحول لموديل بديل تلقائياً.",
+  model: "الموديل المختار غير متاح حالياً — بنحول لموديل بديل تلقائياً.",
   aborted: "تم الإيقاف.",
   server: "مشكلة مؤقتة في السيرفر — بنحوّل تلقائياً."
 };
@@ -127,7 +127,9 @@ export async function httpJson(url, init, { signal, timeoutMs = 45000, provider 
     const code = classify(res.status, text);
     const rawReason = extractUpstreamReason(text);
     const ra = Number(res.headers.get("retry-after")) || undefined;
-    const fullMsg = rawReason ? `${ERROR_TEXT[code]} (${rawReason})` : ERROR_TEXT[code];
+    const isAdmin = typeof document !== "undefined" && document.body?.classList?.contains("admin-mode");
+    console.warn("[MIA API]", code, res.status, rawReason);
+    const fullMsg = (isAdmin && rawReason) ? `${ERROR_TEXT[code]} (${rawReason})` : ERROR_TEXT[code];
     const err = new ProviderError(code, fullMsg, { status: res.status, retryAfter: ra, provider, rawReason });
     err.detail = text.slice(0, 220);
     throw err;
@@ -177,25 +179,24 @@ export async function ensureLiveModels(force = false) {
 
     const chat = pick(visIds, [
       /^google\/gemini-3\.8-flash$/i,
+      /^google\/gemini-4-hydrogen$/i,
       /^google\/gemini-3\.\d+-flash$/i,
-      /^google\/gemini-3-flash-preview$/i,
-      /^google\/gemini-3\.\d+-flash-lite$/i,
-      /^google\/gemini-2\.5-flash$/i,
-      /^openai\/gpt-4\.1-mini$/i
+      /^google\/gemini-3\.5-flash-lite$/i
     ], "google/gemini-3.8-flash");
 
-    const vision = pick(ids.filter(id => id !== chat), [
-      /^openai\/gpt-4\.1-mini$/i,
+    const vision = pick(visIds.filter(id => id !== chat), [
       /^google\/gemini-3\.5-flash-lite$/i,
-      /^google\/gemini-3\.1-flash-lite$/i,
-      /^openai\/gpt-4o-mini$/i
-    ], "openai/gpt-4.1-mini");
+      /^google\/gemini-3\.7-flash$/i,
+      /^google\/gemini-4-hydrogen$/i
+    ], "google/gemini-3.5-flash-lite");
 
     const backup = pick(ids.filter(id => id !== chat && id !== vision), [
-      /^anthropic\/claude-haiku-4\.5$/i,
-      /^anthropic\/claude-3\.5-haiku$/i,
-      /anthropic\/claude.*haiku/i
-    ], "anthropic/claude-haiku-4.5");
+      /^google\/gemini-4-hydrogen$/i,
+      /^google\/gemini-4-helium$/i,
+      /^google\/gemini-helium$/i,
+      /^google\/gemini-4-neon$/i,
+      /^google\/gemini-3\.7-flash$/i
+    ], "google/gemini-4-hydrogen");
 
     LIVE_MODELS = { idSet, chat, backup, vision };
     const setIfInvalid = (inputId, lsKey, liveVal) => {
@@ -233,11 +234,11 @@ export const PROVIDERS = {
       await httpJson(apiUrl("/chat/completions"), {
         method: "POST",
         headers: buildAuthHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ model: testModel, max_tokens: 2, messages: [{ role: "user", content: "ok" }] })
+        body: JSON.stringify({ model: testModel, max_tokens: 40, reasoning: { effort: "minimal" }, messages: [{ role: "user", content: "Reply: ok" }] })
       }, { timeoutMs: 15000, provider: "openrouter" });
       return { models, keyData };
     },
-    async generate({ model, fallbacks = [], system, text, labeledImages = [], maxTokens = 6500, temperature = 0.2, jsonMode = true, reasoningEffort = "none", costCat = null, signal, timeoutMs = 48000 }) {
+    async generate({ model, fallbacks = [], system, text, labeledImages = [], maxTokens = 6500, temperature = 0.2, jsonMode = true, reasoningEffort = "minimal", costCat = null, signal, timeoutMs = 48000 }) {
       const t0 = Date.now();
       let userContent;
       if (labeledImages.length) {
@@ -251,7 +252,7 @@ export const PROVIDERS = {
       }
 
       const headers = buildAuthHeaders({ "Content-Type": "application/json" });
-      const candidates = [...new Set([model, ...fallbacks, "google/gemini-3.8-flash", "google/gemini-3.7-flash", "openai/gpt-4.1-mini"].filter(Boolean))];
+      const candidates = [...new Set([model, ...fallbacks, "google/gemini-3.8-flash", "google/gemini-4-hydrogen", "google/gemini-3.5-flash-lite"].filter(Boolean))];
       let lastErr = null;
 
       for (const candModel of candidates) {
@@ -261,12 +262,15 @@ export const PROVIDERS = {
           ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }]
           : system;
 
+        const needsMinReasoning = /^google\/gemini-(3|4|helium)/i.test(candModel);
+        const safeEffort = needsMinReasoning && (!reasoningEffort || reasoningEffort === "none") ? "minimal" : reasoningEffort;
+
         const body = {
           model: candModel,
           temperature,
           max_tokens: maxTokens,
           usage: { include: true },
-          ...(/^google\/gemini-(2\.5|3)/.test(candModel) ? { reasoning: { effort: reasoningEffort || "none" } } : {}),
+          ...(needsMinReasoning ? { reasoning: { effort: safeEffort } } : {}),
           messages: [
             { role: "system", content: sysContent },
             { role: "user", content: userContent }
@@ -299,10 +303,14 @@ export const PROVIDERS = {
           if (e.code === "aborted") throw e;
           if (e.status === 400 && (body.response_format || body.reasoning || Array.isArray(body.messages[0].content))) {
             try {
-              delete body.response_format;
-              delete body.reasoning;
-              body.messages[0].content = system;
-              NO_JSON_FMT.add(candModel);
+              const errDetails = String(e.rawReason || e.detail || "");
+              if (/reasoning/i.test(errDetails)) {
+                body.reasoning = { effort: "minimal" };
+              } else {
+                delete body.response_format;
+                body.messages[0].content = system;
+                NO_JSON_FMT.add(candModel);
+              }
               const j2 = await httpJson(apiUrl("/chat/completions"), {
                 method: "POST", headers, body: JSON.stringify(body)
               }, { signal, timeoutMs, provider: "openrouter" });

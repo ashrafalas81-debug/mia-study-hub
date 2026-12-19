@@ -20,6 +20,15 @@ function isAllowedModel(modelId) {
   return ALLOWED_MODEL_PREFIXES.some(p => modelId.startsWith(p));
 }
 
+function normalizeOrReasoning(orBody, modelStr) {
+  if (/^google\/gemini-(3|4|helium)/i.test(modelStr)) {
+    if (!orBody.reasoning || orBody.reasoning.effort === "none") {
+      orBody.reasoning = { effort: "minimal" };
+    }
+  }
+  return orBody;
+}
+
 const RATE_BUCKETS = new Map();
 const MAX_REQ_PER_MIN = 45;
 function checkRateLimit(ip) {
@@ -43,22 +52,23 @@ function corsHeaders(req, env) {
   };
 }
 
-async function tryGoogleDirect({ body, googleKey }) {
+async function tryGoogleDirect({ body, googleKey, modelOverride = null }) {
   if (!googleKey || body.stream) return null;
-  const reqModel = String(body.model || "");
+  const reqModel = String(modelOverride || body.model || "");
   if (!reqModel.startsWith("google/gemini-")) return null;
 
   const rawName = reqModel.replace(/^google\//, "").replace(/:.*$/, "");
-  const isGem3 = /^gemini-3/i.test(rawName);
+  const isFlashLite = /flash-lite/i.test(rawName);
+  const isGem3Or4 = /^gemini-(3|4|helium)/i.test(rawName);
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 16000);
+  const timer = setTimeout(() => ctl.abort(), 12000);
   try {
     const payload = {
       model: rawName,
       messages: body.messages,
       temperature: body.temperature ?? 0.2,
       max_tokens: Math.min(Number(body.max_tokens) || 4000, 8192),
-      reasoning_effort: isGem3 ? "low" : "none",
+      ...(!isFlashLite && isGem3Or4 ? { reasoning_effort: "low" } : {}),
       ...(body.response_format ? { response_format: body.response_format } : {})
     };
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
@@ -114,7 +124,8 @@ export default {
         return new Response(JSON.stringify({
           data: [
             { id: "google/gemini-3.8-flash", architecture: { input_modalities: ["text", "image"] } },
-            { id: "google/gemini-2.5-flash", architecture: { input_modalities: ["text", "image"] } }
+            { id: "google/gemini-3.5-flash-lite", architecture: { input_modalities: ["text", "image"] } },
+            { id: "google/gemini-4-hydrogen", architecture: { input_modalities: ["text", "image"] } }
           ]
         }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
       }
@@ -143,7 +154,7 @@ export default {
       body.max_tokens = Math.min(Number(body.max_tokens) || 4000, 9500);
 
       const modelStr = String(body.model || "");
-      const preferGoogleFirst = Boolean(env.GOOGLE_API_KEY) && !body.stream && modelStr.startsWith("google/gemini-") && !modelStr.startsWith("google/gemini-3.8") && !modelStr.startsWith("google/gemini-3.7");
+      const preferGoogleFirst = Boolean(env.GOOGLE_API_KEY) && !body.stream && /flash-lite/i.test(modelStr);
       if (preferGoogleFirst) {
         const directResult = await tryGoogleDirect({ body, googleKey: env.GOOGLE_API_KEY });
         if (directResult) {
@@ -155,10 +166,7 @@ export default {
       }
 
       if (env.OPENROUTER_API_KEY) {
-        const orBody = { ...body };
-        if (modelStr.startsWith("google/gemini-3") && !orBody.reasoning) {
-          orBody.reasoning = { effort: "minimal" };
-        }
+        const orBody = normalizeOrReasoning({ ...body }, modelStr);
 
         const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
@@ -180,7 +188,7 @@ export default {
       }
 
       if (env.GOOGLE_API_KEY && !body.stream) {
-        const rescue = await tryGoogleDirect({ body: { ...body, model: "google/gemini-2.5-flash" }, googleKey: env.GOOGLE_API_KEY });
+        const rescue = await tryGoogleDirect({ body, googleKey: env.GOOGLE_API_KEY, modelOverride: "google/gemini-3.5-flash-lite" });
         if (rescue) {
           return new Response(JSON.stringify(rescue), {
             status: 200,

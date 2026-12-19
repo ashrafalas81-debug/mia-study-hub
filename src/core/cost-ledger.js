@@ -40,7 +40,10 @@ try {
 export function estimateModelCostUsd(model, inTok = 0, outTok = 0) {
   const m = String(model || "").toLowerCase();
   let inRate = 0.825, outRate = 4.125; // default Gemini 3.8 Flash per 1M tokens
-  if (m.includes("gemini-3.7-flash") || m.includes("gemini-3.6-flash")) { inRate = 0.75; outRate = 3.75; }
+  if (m.includes("gemini-4-carbon") || m.includes("gemini-4-argon")) { inRate = 4.00; outRate = 20.00; }
+  else if (m.includes("gemini-4-neon")) { inRate = 3.00; outRate = 15.00; }
+  else if (m.includes("gemini-4-hydrogen") || m.includes("gemini-4-helium") || m.includes("gemini-helium")) { inRate = 1.50; outRate = 7.50; }
+  else if (m.includes("gemini-3.7-flash") || m.includes("gemini-3.6-flash")) { inRate = 0.75; outRate = 3.75; }
   else if (m.includes("gemini-3.5-flash-lite")) { inRate = 0.30; outRate = 2.50; }
   else if (m.includes("gemini-3.1-flash-lite")) { inRate = 0.25; outRate = 1.50; }
   else if (m.includes("claude-haiku-4.5") || m.includes("claude-3.5-haiku")) { inRate = 0.80; outRate = 4.00; }

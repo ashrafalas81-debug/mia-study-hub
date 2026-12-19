@@ -55,7 +55,18 @@ export function initTranslateMeTool(ctx) {
     const job = appState.current.job;
 
     stage.innerHTML = "";
-    const imgUrl = await getSlideImageUrl(job.id, page.n);
+    let imgUrl = await getSlideImageUrl(job.id, page.n);
+    if (!imgUrl && (job.fileKind || "pdf") === "pdf") {
+      let tmpDoc = null;
+      try {
+        tmpDoc = await openJobPdfDoc(job.id);
+        if (tmpDoc) imgUrl = await getSlideImageUrl(job.id, page.n, tmpDoc);
+      } catch (e) {
+        console.warn("[MIA TM img]", e?.message || e);
+      } finally {
+        if (tmpDoc) { try { await tmpDoc.destroy(); } catch {} }
+      }
+    }
 
     const titleSeg = slide.segments.find(x => x.kind === "title" && x.en.length <= 90)
       || slide.segments.find(x => x.kind === "label" && x.en.length <= 65)
@@ -467,10 +478,8 @@ export function initTranslateMeTool(ctx) {
         activeLoader?.update({ pct: 94, status: "جاري تجهيز قاموس المصطلحات والأسئلة…", activeMilestone: 2 });
         const allStoredSlides = await store.allSlides(job.id);
         const rangeSlides = allStoredSlides.filter(sl => sl.n >= rangeFrom && sl.n <= rangeTo);
-        const [qs] = await Promise.all([
-          makeSmartQuiz(rangeSlides, lanes, ctl.signal),
-          renderImagesPromise
-        ]);
+        renderImagesPromise.catch(() => {});
+        const qs = await makeSmartQuiz(rangeSlides, lanes, ctl.signal).catch(() => []);
         job.quiz = qs;
         job.quizzesByRange = job.quizzesByRange || {};
         job.quizzesByRange[`${rangeFrom}-${rangeTo}`] = qs;
