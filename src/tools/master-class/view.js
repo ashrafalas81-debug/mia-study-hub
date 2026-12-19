@@ -2,7 +2,7 @@
 import { $, el, toast } from "../../core/dom-utils.js";
 import { escapeHtml, bidiHtml } from "../../core/text-bidi.js";
 import { makeSpkBtn } from "../../core/speech.js";
-import { safeTriggerPrint, downloadPagesAsDirectPdf } from "../../core/pdf-exporter.js";
+import { safeTriggerPrint, exportFlowBlocksToDirectPdf } from "../../core/pdf-exporter.js";
 import { store, openJobPdfDoc } from "../../core/storage.js";
 import { requireApiAccess } from "../../core/ai-client.js";
 import { ensureSlidesReadyForTools, getSlideImageUrl } from "../../core/vision-ocr.js";
@@ -99,11 +99,23 @@ export function initMasterClassTool(ctx) {
     };
   }
 
-  function renderFoundationChainDom(plan, { withAudio = true } = {}) {
+  function cleanPrintText(s) {
+    return String(s ?? "")
+      .replace(/⬅️|⬅/g, "←")
+      .replace(/➡️|➡/g, "→")
+      .replace(/⬇️|⬇/g, "")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
+      .replace(/\bfamous distractor\b/gi, "إجابة مضللة مشهورة")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  function renderFoundationChainDom(plan, { withAudio = true, forPdf = false } = {}) {
     const chain = Array.isArray(plan?.foundation_chain) ? plan.foundation_chain.filter(r => r && (r.term_en || r.in_body_ar)) : [];
     if (!chain.length) return null;
 
     const specLabel = plan?.specialty_ar || "أساسيات المحاضرة";
+    const fmt = s => bidiHtml(forPdf ? cleanPrintText(s) : String(s ?? "").replace(/⬅️|⬅/g, "←").replace(/⬇️|⬇/g, "").replace(/\bfamous distractor\b/gi, "إجابة مضللة مشهورة"));
     const tbody = el("tbody");
     chain.forEach((row, idx) => {
       const stepColorCls = `mc-fstep-${idx % 6}`;
@@ -113,16 +125,16 @@ export function initMasterClassTool(ctx) {
           el("span", { class: "mc-fterm-en", text: row.term_en || "" }),
           withAudio && row.term_en ? makeSpkBtn(row.term_en, "اسمع النطق") : null
         ),
-        row.term_ar ? el("span", { class: "mc-fterm-ar", html: bidiHtml(row.term_ar) }) : null
+        row.term_ar ? el("span", { class: "mc-fterm-ar", html: fmt(row.term_ar) }) : null
       );
-      const bodyCell = el("td", { style: "width:42%;", html: bidiHtml(row.in_body_ar || "") });
-      const linkCell = el("td", { class: "mc-flink-cell", style: "width:34%;", html: bidiHtml(row.link_next_ar || "") });
+      const bodyCell = el("td", { style: "width:42%;", html: fmt(row.in_body_ar || "") });
+      const linkCell = el("td", { class: "mc-flink-cell", style: "width:34%;", html: fmt(row.link_next_ar || "") });
       tbody.append(el("tr", {}, termCell, bodyCell, linkCell));
     });
 
     return el("div", { class: "mc-found-wrap" },
       el("div", { class: "mc-found-banner" },
-        el("h3", { text: "🧱 سلّم التأسيس المتسلسل قبل المحاضرة" }),
+        el("h3", { text: "سلّم التأسيس المتسلسل قبل المحاضرة" }),
         el("span", { text: specLabel })
       ),
       el("div", { style: "overflow-x:auto;" },
@@ -130,8 +142,8 @@ export function initMasterClassTool(ctx) {
           el("thead", {},
             el("tr", {},
               el("th", { text: "المصطلح" }),
-              el("th", { text: "معناه جوه جسمك ببساطة" }),
-              el("th", { text: "علاقته بالمحاضرة 🔗" })
+              el("th", { text: "معناه ببساطة" }),
+              el("th", { text: "علاقته بالمحاضرة" })
             )
           ),
           tbody
@@ -170,18 +182,19 @@ export function initMasterClassTool(ctx) {
     }
   }
 
-  function renderVisualBlockDom(b, itemToText, cleanNum) {
+  function renderVisualBlockDom(b, itemToText, cleanNum, { forPdf = false } = {}) {
     if (!b) return null;
+    const fmt = s => bidiHtml(forPdf ? cleanPrintText(s) : String(s ?? "").replace(/⬅️|⬅/g, "←").replace(/⬇️|⬇/g, "").replace(/\bfamous distractor\b/gi, "إجابة مضللة مشهورة"));
     const arrItems = b.items || b.cards || b.points || b.bullets || b.list || [];
     if (b.type === "comparison") {
       const lp = (b.left_points || b.left || []).slice(0, 5);
       const rp = (b.right_points || b.right || []).slice(0, 5);
       if (!lp.length && !rp.length) return null;
       return el("div", { class: "mc-card" },
-        b.title ? el("div", { class: "mc-card-title", html: bidiHtml(b.title) }) : null,
+        b.title ? el("div", { class: "mc-card-title", html: fmt(b.title) }) : null,
         el("div", { class: "mc-comp-grid" },
-          el("div", { class: "mc-comp-box a" }, el("h5", { html: bidiHtml(b.left_title || "النوع الأول") }), el("ul", {}, ...lp.map(pt => el("li", { html: bidiHtml(itemToText(pt)) })))),
-          el("div", { class: "mc-comp-box b" }, el("h5", { html: bidiHtml(b.right_title || "النوع الثاني") }), el("ul", {}, ...rp.map(pt => el("li", { html: bidiHtml(itemToText(pt)) }))))
+          el("div", { class: "mc-comp-box a" }, el("h5", { html: fmt(b.left_title || "النوع الأول") }), el("ul", {}, ...lp.map(pt => el("li", { html: fmt(itemToText(pt)) })))),
+          el("div", { class: "mc-comp-box b" }, el("h5", { html: fmt(b.right_title || "النوع الثاني") }), el("ul", {}, ...rp.map(pt => el("li", { html: fmt(itemToText(pt)) }))))
         )
       );
     }
@@ -189,22 +202,22 @@ export function initMasterClassTool(ctx) {
       const steps = (b.steps || arrItems).slice(0, 6);
       if (!steps.length) return null;
       return el("div", { class: "mc-card" },
-        b.title ? el("div", { class: "mc-card-title", html: bidiHtml(b.title) }) : null,
+        b.title ? el("div", { class: "mc-card-title", html: fmt(b.title) }) : null,
         el("div", { class: "mc-seq" }, ...steps.map((st, idx) =>
-          el("div", { class: "mc-seq-row" }, el("span", { class: "mc-seq-num", text: String(idx + 1) }), el("div", { html: bidiHtml(cleanNum(itemToText(st))) }))
+          el("div", { class: "mc-seq-row" }, el("span", { class: "mc-seq-num", text: String(idx + 1) }), el("div", { html: fmt(cleanNum(itemToText(st))) }))
         ))
       );
     }
     if (b.type === "cards" || (b.type === "list" && arrItems.length)) {
       if (!arrItems.length) return null;
       return el("div", { class: "mc-card" },
-        b.title ? el("div", { class: "mc-card-title", html: bidiHtml(b.title) }) : null,
+        b.title ? el("div", { class: "mc-card-title", html: fmt(b.title) }) : null,
         el("div", { class: "mc-mini-grid" }, ...arrItems.slice(0, 6).map((it, idx) => {
           const mh = typeof it === "string" ? "" : (it.head || it.title || it.name || it.label || it.en || "");
           const mb = typeof it === "string" ? it : (it.body || it.text || it.desc || it.description || it.details || it.ar || "");
           return el("div", { class: "mc-mini-card" + (idx % 2 === 1 ? " purple" : "") },
-            mh ? el("div", { class: "mh", html: bidiHtml(mh) }) : null,
-            el("div", { class: "mb", html: bidiHtml(mb || itemToText(it)) })
+            mh ? el("div", { class: "mh", html: fmt(mh) }) : null,
+            el("div", { class: "mb", html: fmt(mb || itemToText(it)) })
           );
         }))
       );
@@ -213,8 +226,8 @@ export function initMasterClassTool(ctx) {
       const txt = b.text || b.content || itemToText(arrItems[0]);
       if (!txt) return null;
       return el("div", { class: "mc-card" },
-        b.title ? el("div", { class: "mc-card-title", html: bidiHtml(b.title) }) : null,
-        el("p", { class: "mc-p", html: bidiHtml(txt) })
+        b.title ? el("div", { class: "mc-card-title", html: fmt(b.title) }) : null,
+        el("p", { class: "mc-p", html: fmt(txt) })
       );
     }
     return null;
@@ -450,36 +463,25 @@ export function initMasterClassTool(ctx) {
     syncMcDeckVisibility();
   }
 
-  // ==================== CLEAN TEXTBOOK-GRADE A4 PDF HANDOUT BUILDER ====================
-  async function renderMcBook(data, diagramUrlMap = new Map()) {
-    const pages = [];
-    const subjectEn = (data.plan?.subject_en || data.title || "MASTER CLASS").slice(0, 32).toUpperCase();
-    let pageNo = 0;
+  // ==================== CLEAN TEXTBOOK-GRADE FLOW HANDOUT BUILDER (ZERO HALF-EMPTY PAGES) ====================
+  function resolveMcAnswerIndex(q, cleanOpts) {
+    if (typeof q.answer_index === "number" && q.answer_index >= 0 && q.answer_index < cleanOpts.length) return q.answer_index;
+    if (q.answer_en) {
+      const m = String(q.answer_en).trim().match(/^([A-Da-d])\b/);
+      if (m) {
+        const idx = "ABCD".indexOf(m[1].toUpperCase());
+        if (idx >= 0 && idx < cleanOpts.length) return idx;
+      }
+      const found = cleanOpts.findIndex(o => String(q.answer_en).toLowerCase().includes(o.toLowerCase().slice(0, 18)));
+      if (found >= 0) return found;
+    }
+    return 0;
+  }
 
-    const mkShell = ({ titleAr, category, sourceRef }) => {
-      pageNo++;
-      const pg = el("article", { class: "mc-page" },
-        el("div", { class: "mc-top-accent" }),
-        el("div", { class: "mc-header" },
-          el("div", { class: "mc-header-left" },
-            el("div", { class: "mc-kicker", html: `<b>MIA STUDY HANDOUT</b> · ${escapeHtml(subjectEn)}` }),
-            el("h2", { class: "mc-title-ar", html: bidiHtml(titleAr) })
-          ),
-          el("div", { class: "mc-cat-pill", text: category || "MASTER CLASS" })
-        )
-      );
-      return bodyEl => {
-        pg.append(bodyEl);
-        pg.append(el("div", { class: "mc-footer" },
-          el("span", { text: "MIA STUDY · FOUNDATION → UNDERSTAND → SOLVE EXAMS" }),
-          el("div", { class: "mc-footer-right" },
-            el("span", { text: sourceRef || "" }),
-            el("span", { class: "mc-pg-num", text: `Page ${String(pageNo).padStart(2, "0")}` })
-          )
-        ));
-        return pg;
-      };
-    };
+  async function renderMcBook(data, diagramUrlMap = new Map()) {
+    const flowDoc = el("div", { class: "mc-flow-doc" });
+    const subjectEn = (data.plan?.subject_en || data.title || "MASTER CLASS").slice(0, 36).toUpperCase();
+    const fmt = s => bidiHtml(cleanPrintText(s));
 
     const itemToText = x => {
       if (typeof x === "string") return x;
@@ -490,47 +492,33 @@ export function initMasterClassTool(ctx) {
     };
     const cleanNum = s => String(s || "").replace(/^\s*\d+\s*[\.\)\-–:]\s*/, "").trim();
 
-    {
-      pageNo++;
-      const pg1 = el("article", { class: "mc-page" },
-        el("div", { class: "mc-top-accent" }),
-        el("div", { class: "mc-doc-banner" },
-          el("div", { class: "mc-doc-eyebrow" },
-            el("span", { text: `MIA MASTER CLASS · SLIDES ${data.from}–${data.to}` }),
-            el("span", { text: subjectEn })
-          ),
-          el("h1", { class: "mc-doc-title", html: bidiHtml(data.plan?.cover_title_ar || data.title) }),
-          el("p", { class: "mc-doc-sub", html: bidiHtml(data.plan?.lecture_story_ar || "ملزمة مذاكرة منظمة من الصفر.") })
-        )
-      );
+    // 1. Document Banner
+    flowDoc.append(el("div", { class: "mc-doc-banner" },
+      el("div", { class: "mc-doc-eyebrow" },
+        el("span", { text: `MIA MASTER CLASS · SLIDES ${data.from}–${data.to}` }),
+        el("span", { text: subjectEn })
+      ),
+      el("h1", { class: "mc-doc-title", html: fmt(data.plan?.cover_title_ar || data.title) }),
+      el("p", { class: "mc-doc-sub", html: fmt(data.plan?.lecture_story_ar || "ملزمة مذاكرة منظمة من الصفر.") })
+    ));
 
-      const p1Body = el("div", { class: "mc-body-flow", style: "padding-top:4px;" });
-      const foundPdfDom = renderFoundationChainDom(data.plan, { withAudio: false });
-      if (foundPdfDom) {
-        foundPdfDom.style.marginBottom = "0";
-        p1Body.append(foundPdfDom);
-      } else {
-        p1Body.append(el("div", { class: "mc-card" },
-          el("div", { class: "mc-card-title", text: `خريطة أفكار الملزمة (سلايد ${data.from}–${data.to})` }),
-          el("div", { class: "mc-seq" }, ...(data.concepts || []).map((c, idx) =>
-            el("div", { class: "mc-seq-row" },
-              el("span", { class: "mc-seq-num", text: String(idx + 1) }),
-              el("div", { html: `<b>${bidiHtml(c.title_ar || "")}</b> <span style="color:#64748B;font-size:12px;">(Slides ${(c.source_slides || []).join(", ")})</span>` })
-            )
-          ))
-        ));
-      }
-      pg1.append(p1Body);
-      pg1.append(el("div", { class: "mc-footer" },
-        el("span", { text: "MIA STUDY · FOUNDATION & ROADMAP" }),
-        el("div", { class: "mc-footer-right" },
-          el("span", { text: `Slides ${data.from}–${data.to}` }),
-          el("span", { class: "mc-pg-num", text: "Page 01" })
-        )
+    // 2. Foundation Chain OR Compact Roadmap
+    const foundPdfDom = renderFoundationChainDom(data.plan, { withAudio: false, forPdf: true });
+    if (foundPdfDom) {
+      flowDoc.append(foundPdfDom);
+    } else if ((data.concepts || []).length) {
+      flowDoc.append(el("div", { class: "mc-card" },
+        el("div", { class: "mc-card-title", text: `خريطة أفكار الملزمة (سلايد ${data.from}–${data.to})` }),
+        el("div", { class: "mc-seq" }, ...(data.concepts || []).map((c, idx) =>
+          el("div", { class: "mc-seq-row" },
+            el("span", { class: "mc-seq-num", text: String(idx + 1) }),
+            el("div", { html: `<b>${fmt(c.title_ar || "")}</b> <span style="color:#64748B;font-size:12px;">(Slides ${(c.source_slides || []).join(", ")})</span>` })
+          )
+        ))
       ));
-      pages.push(pg1);
     }
 
+    // 3. Atomic Flow Blocks for Every Concept (Zero forced page breaks or empty white gaps!)
     const collectedQuizzes = [];
     (data.concepts || []).forEach((c, cIdx) => {
       const sNums = (c.source_slides || []).length ? c.source_slides : [data.from];
@@ -540,21 +528,29 @@ export function initMasterClassTool(ctx) {
       const q0 = (c.clinic_quiz || []).find(q => q?.question_en && Array.isArray(q.options_en) && q.options_en.length >= 2);
       if (q0) collectedQuizzes.push({ ...q0, slideTag, conceptNum: cIdx + 1 });
 
-      const secElementsA = [];
-      if (c.intuition_ar) {
+      // Concept Header (marked mc-flow-sec-hdr so pdf-exporter never orphans it!)
+      flowDoc.append(el("div", { class: "mc-flow-sec-hdr" },
+        el("div", { class: "mc-header-left" },
+          el("div", { class: "mc-kicker", html: `<b>${escapeHtml(cleanCat)}</b>` }),
+          el("h2", { class: "mc-title-ar", html: fmt(c.title_ar || `الفكرة ${cIdx + 1}`) })
+        ),
+        el("div", { class: "mc-cat-pill", text: cleanPrintText(c.category || "CONCEPT") })
+      ));
+
+      if (c.intuition_ar || c.analogy_ar) {
         const pCard = el("div", { class: "mc-card" },
-          el("div", { class: "mc-card-title", text: "🌱 الشرح الفهمي ببساطة" }),
-          el("p", { class: "mc-p", html: bidiHtml(c.intuition_ar) })
+          el("div", { class: "mc-card-title", text: "الشرح الفهمي ببساطة" }),
+          c.intuition_ar ? el("p", { class: "mc-p", html: fmt(c.intuition_ar) }) : null
         );
         if (c.analogy_ar) {
-          pCard.append(el("div", { class: "mc-pdf-analogy", html: `💡 <b>تشبيه:</b> ${bidiHtml(c.analogy_ar)}` }));
+          pCard.append(el("div", { class: "mc-pdf-analogy", html: `<b>تشبيه يقرّب الفكرة:</b> ${fmt(c.analogy_ar)}` }));
         }
-        secElementsA.push(pCard);
+        flowDoc.append(pCard);
       }
 
       const diagSlides = sNums.filter(sn => diagramUrlMap.has(Number(sn))).slice(0, 2);
       if (diagSlides.length) {
-        secElementsA.push(el("div", { class: "mc-diag-grid" }, ...diagSlides.map(sn =>
+        flowDoc.append(el("div", { class: "mc-diag-grid" }, ...diagSlides.map(sn =>
           el("div", { class: "mc-diag-item" },
             el("img", { src: diagramUrlMap.get(Number(sn)), alt: `Slide ${sn}` }),
             el("span", { class: "mc-diag-cap", text: `Figure · Slide ${sn}` })
@@ -562,20 +558,19 @@ export function initMasterClassTool(ctx) {
         )));
       }
 
-      const secElementsB = [];
       const biPts = Array.isArray(c.english_bilingual) && c.english_bilingual.length
         ? c.english_bilingual
         : (c.english_points || []).map(pt => ({ en: itemToText(pt), ar: "" }));
       if (biPts.length) {
         const biRows = biPts.slice(0, 5).map(pt =>
           el("tr", {},
-            el("td", { class: "ar-col", html: pt.ar ? bidiHtml(pt.ar) : "—" }),
+            el("td", { class: "ar-col", html: pt.ar ? fmt(pt.ar) : "—" }),
             el("td", { class: "en-col", text: pt.en || "" })
           )
         );
-        secElementsB.push(el("div", { class: "mc-pdf-bi-wrap" },
+        flowDoc.append(el("div", { class: "mc-pdf-bi-wrap" },
           el("div", { class: "mc-pdf-bi-hdr" },
-            el("b", { text: "📘 كلام السلايد بالإنجليزي ومعناه الطبي" }),
+            el("b", { text: "كلام السلايد بالإنجليزي ومعناه الطبي" }),
             el("span", { text: slideTag })
           ),
           el("table", { class: "mc-pdf-bi-tbl" }, el("tbody", {}, ...biRows))
@@ -583,49 +578,36 @@ export function initMasterClassTool(ctx) {
       }
 
       const blocksToRender = c.intuition_ar ? (c.blocks || []).filter(b => b.type !== "paragraph") : (c.blocks || []);
-      let hasVisualBlock = false;
       for (const b of blocksToRender.slice(0, 1)) {
-        const bDom = renderVisualBlockDom(b, itemToText, cleanNum);
-        if (bDom) { secElementsB.push(bDom); hasVisualBlock = true; }
+        const bDom = renderVisualBlockDom(b, itemToText, cleanNum, { forPdf: true });
+        if (bDom) flowDoc.append(bDom);
       }
 
       if (c.exam_focus) {
-        secElementsB.push(el("div", {
+        flowDoc.append(el("div", {
           class: "mc-exam-box",
-          html: `<span class="mc-exam-tag">🔑 مفتاح حل السؤال</span>${bidiHtml(c.exam_focus)}`
+          html: `<span class="mc-exam-tag">مفتاح حل السؤال</span>${fmt(c.exam_focus)}`
         }));
-      }
-
-      const isHeavyConcept = (diagSlides.length > 0 && (biPts.length >= 3 || hasVisualBlock))
-        || (biPts.length >= 4 && hasVisualBlock && (c.intuition_ar || "").length > 320);
-
-      if (isHeavyConcept && secElementsA.length && secElementsB.length) {
-        const finishA = mkShell({ titleAr: c.title_ar, category: cleanCat + " (1/2)", sourceRef: slideTag });
-        pages.push(finishA(el("div", { class: "mc-body-flow" }, ...secElementsA)));
-
-        const finishB = mkShell({ titleAr: `${c.title_ar} — السلايد ومفاتيح الامتحان`, category: cleanCat + " (2/2)", sourceRef: slideTag });
-        pages.push(finishB(el("div", { class: "mc-body-flow" }, ...secElementsB)));
-      } else {
-        const finishAll = mkShell({ titleAr: c.title_ar, category: cleanCat, sourceRef: slideTag });
-        pages.push(finishAll(el("div", { class: "mc-body-flow" }, ...secElementsA, ...secElementsB)));
       }
     });
 
-    for (let i = 0; i < collectedQuizzes.length; i += 4) {
-      const qChunk = collectedQuizzes.slice(i, i + 4);
-      const finishQ = mkShell({
-        titleAr: "🎯 اختبر فهمك لمفاتيح الامتحان",
-        category: `QUICK EXAM CHECK ${Math.floor(i / 4) + 1}`,
-        sourceRef: `Slides ${data.from}–${data.to}`
-      });
-      const qBody = el("div", { class: "mc-body-flow" });
+    // 4. Compact Exam Check + Answer Key
+    if (collectedQuizzes.length) {
+      flowDoc.append(el("div", { class: "mc-flow-sec-hdr mc-quiz-sec-hdr" },
+        el("div", { class: "mc-header-left" },
+          el("div", { class: "mc-kicker", html: `<b>QUICK EXAM CHECK · ${collectedQuizzes.length} QUESTIONS</b>` }),
+          el("h2", { class: "mc-title-ar", text: "اختبر فهمك لمفاتيح الامتحان" })
+        ),
+        el("div", { class: "mc-cat-pill", text: `SLIDES ${data.from}–${data.to}` })
+      ));
+
       const ansSummary = [];
-      qChunk.forEach((q, qi) => {
-        const qNum = i + qi + 1;
+      collectedQuizzes.forEach((q, qi) => {
+        const qNum = qi + 1;
         const cleanOpts = q.options_en.slice(0, 4).map(o => String(o || "").replace(/^\s*[A-Da-d]\s*[\.\)\-:]\s*/, "").trim());
-        const ansIdx = typeof q.answer_index === "number" && q.answer_index >= 0 && q.answer_index < cleanOpts.length ? q.answer_index : 0;
+        const ansIdx = resolveMcAnswerIndex(q, cleanOpts);
         ansSummary.push(`Q${qNum}: ${"ABCD"[ansIdx]} (${cleanOpts[ansIdx] || ""})`);
-        qBody.append(el("div", { class: "mc-clinic-quiz" },
+        flowDoc.append(el("div", { class: "mc-clinic-quiz" },
           el("div", { class: "mc-cq-hdr" }, el("b", { text: `سؤال الفكرة ${q.conceptNum}` }), el("span", { text: q.slideTag })),
           el("div", { class: "mc-cq-item", style: "margin-bottom:0;" },
             el("div", { class: "mc-cq-q", text: `Q${qNum}. ${q.question_en}` }),
@@ -633,13 +615,13 @@ export function initMasterClassTool(ctx) {
           )
         ));
       });
-      qBody.append(el("div", { class: "mc-card", style: "background:#ECFDF5;border-color:#A7F3D0;" },
-        el("div", { class: "mc-cq-key", html: `<b>✅ Answer Key:</b> ${escapeHtml(ansSummary.join("   |   "))}` })
+
+      flowDoc.append(el("div", { class: "mc-card mc-ans-key-card" },
+        el("div", { class: "mc-cq-key", html: `<b>Answer Key:</b> ${escapeHtml(ansSummary.join("   |   "))}` })
       ));
-      pages.push(finishQ(qBody));
     }
 
-    return pages;
+    return flowDoc;
   }
 
   async function buildDiagramUrlMapForSlides(slideNums) {
@@ -676,24 +658,17 @@ export function initMasterClassTool(ctx) {
 
     renderInteractiveMcPlayer(bookData, diagMap);
 
-    const bookPages = await renderMcBook(bookData, diagMap);
+    const flowDoc = await renderMcBook(bookData, diagMap);
     const printBook = $("#mc-print-book");
     printBook.innerHTML = "";
+    printBook.append(flowDoc.cloneNode(true));
+
     const stage = $("#mc-preview-stage");
     stage.innerHTML = "";
-    const availW = Math.min(780, stage.clientWidth || (window.innerWidth - 56));
-    const scale = Math.min(1, availW / 794);
+    stage.append(flowDoc);
 
-    for (const pg of bookPages) {
-      printBook.append(pg.cloneNode(true));
-      const inner = el("div", { class: "mc-frame-inner" }, pg);
-      inner.style.transform = `scale(${scale})`;
-      const frame = el("div", { class: "mc-frame", style: `width:${Math.round(794 * scale)}px; min-height:${Math.round(1122 * scale)}px;` }, inner);
-      requestAnimationFrame(() => { frame.style.height = Math.ceil((pg.scrollHeight || 1122) * scale) + "px"; });
-      stage.append(frame);
-    }
-
-    $("#mc-preview-title").textContent = `ملزمة الـ PDF · سلايد ${bookData.from}–${bookData.to} (${bookPages.length} صفحة A4)`;
+    const nConcepts = (bookData.concepts || []).length;
+    $("#mc-preview-title").textContent = `ملزمة الـ PDF · سلايد ${bookData.from}–${bookData.to} (${nConcepts} أفكار · تنسيق A4 متصل)`;
     $("#mc-download").disabled = false;
     if ($("#mc-direct-pdf")) $("#mc-direct-pdf").disabled = false;
     switchMcDisplayMode("interactive");
@@ -703,7 +678,7 @@ export function initMasterClassTool(ctx) {
     safeTriggerPrint({
       bodyClass: "printing-mc",
       styleId: "mc-portrait-page",
-      pageCss: "@media print { @page { size: A4 portrait; margin: 0; } }",
+      pageCss: "@media print { @page { size: A4 portrait; margin: 12mm; } }",
       statusEl: $("#mc-dl-status"),
       statusMsg: ""
     });
@@ -713,9 +688,9 @@ export function initMasterClassTool(ctx) {
   if ($("#mc-download")) $("#mc-download").onclick = triggerMcPrintPdf;
   if ($("#mc-preview-dl")) $("#mc-preview-dl").onclick = triggerMcPrintPdf;
   if ($("#mc-direct-pdf")) {
-    $("#mc-direct-pdf").onclick = () => downloadPagesAsDirectPdf({
-      pagesContainer: $("#mc-print-book"),
-      orientation: "portrait",
+    $("#mc-direct-pdf").onclick = () => exportFlowBlocksToDirectPdf({
+      blocksSourceEl: $("#mc-print-book .mc-flow-doc") || $("#mc-print-book"),
+      footerBrand: `MIA Study · Master Class (${appState.range.from}–${appState.range.to})`,
       fileName: `${appState.picked?.title || "Master_Class"}_${appState.range.from}-${appState.range.to}.pdf`,
       statusEl: $("#mc-dl-status"),
       btnEl: $("#mc-direct-pdf")

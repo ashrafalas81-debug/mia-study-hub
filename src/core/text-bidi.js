@@ -17,16 +17,35 @@ export function decodeXmlEntities(s) {
 }
 
 export function bidiHtml(text) {
-  const raw = String(text ?? "");
-  // Match balanced English parentheticals like (Fascia) OR English phrases WITHOUT ever stealing an unmatched ')'!
-  const rx = /(?:\([A-Za-z][A-Za-z0-9\-\/\+\&\.\s]{0,55}[A-Za-z0-9]\)|[A-Za-z][A-Za-z0-9\-\/\+\&\.\s]{0,55}[A-Za-z0-9]|[A-Za-z]{2,})/g;
+  // Normalize glued Arabic conjunction "و" directly before English/math/med-term tokens
+  const raw = String(text ?? "").replace(/(^|[\s،؛:(])و(?=[A-Za-z\uE000]|\([A-Za-z0-9])/g, "$1و ");
+  // Group 1: internal placeholders (must pass through untouched, NEVER wrapped in <bdi>)
+  // Group 2: English phrases, balanced parentheticals, intervals [a, x], equations (x + a) / 2, N = 20, 17/20 = 0.85
+  const rx = /(\uE000MT\d+\uE001|@@MIASLIDE_\d+@@)|(\([A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,60}[A-Za-z0-9%]\)(?:\s*[\/\*×÷=+\-]\s*(?:\([A-Za-z0-9\s\+\-\*\/\.]+\)|[A-Za-z0-9\.]+))?|\[[A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,45}[A-Za-z0-9%]\]|[A-Za-z][A-Za-z0-9\-\/\+\*×÷=<>≤≥&\.\:\s%,]{0,55}(?:\([A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,40}[A-Za-z0-9%]\)|[A-Za-z0-9%])|\d+(?:\.\d+)?(?:\s*[\/=≈×÷]\s*\d+(?:\.\d+)?)+|[A-Za-z]{2,})/g;
   let out = "", last = 0, m;
   while ((m = rx.exec(raw)) !== null) {
     out += escapeHtml(raw.slice(last, m.index));
-    out += `<bdi dir="ltr" lang="en">${escapeHtml(m[0])}</bdi>`;
+    if (m[1]) {
+      out += m[1];
+    } else {
+      out += `<bdi dir="ltr" lang="en">${escapeHtml(m[2])}</bdi>`;
+    }
     last = m.index + m[0].length;
   }
-  return out + escapeHtml(raw.slice(last));
+  out += escapeHtml(raw.slice(last));
+  // Anchor RTL direction across Arabic conjunctions/punctuation separating two LTR tokens (prevents "Modeو Medianو Mean" reversal)
+  const ltrEnd = "(?:<\\/bdi>|\\uE000MT\\d+\\uE001)";
+  const ltrStart = "(?:<bdi\\b|\\uE000MT\\d+\\uE001)";
+  out = out.replace(
+    new RegExp(`(${ltrEnd})(\\s*(?:و|أو|او|مع|ثم|عن|على|في|من|إلى|الى|بين|ضد|ولا|يعني|[,،؛])\\s*)(${ltrStart})`, "g"),
+    "$1\u200F$2\u200F$3"
+  );
+  // Second pass handles chained runs like A و B و C where middle B is shared
+  out = out.replace(
+    new RegExp(`(${ltrEnd})(\\s*(?:و|أو|او|مع|ثم|عن|على|في|من|إلى|الى|بين|ضد|ولا|يعني|[,،؛])\\s*)(${ltrStart})`, "g"),
+    "$1\u200F$2\u200F$3"
+  );
+  return out;
 }
 
 // Upgraded Markdown Renderer 4.0: Zero CODE0 Bug, Interactive Medical Term Badges, Color-Coded Callouts & Pure-English LTR Protection!
@@ -63,15 +82,21 @@ export function renderMarkdown(raw) {
   };
 
   const inline = t => {
-    const parts = String(t ?? "").split(/(`[^`]+`)/g);
-    return parts.map(part => {
-      if (part.length >= 2 && part.startsWith("`") && part.endsWith("`")) {
-        const inner = part.slice(1, -1).trim();
-        if (!inner) return "";
-        return `<code class="med-term" dir="ltr" data-speak="${escapeHtml(inner)}" title="اضغط لسماع النطق الطبي">${escapeHtml(inner)}</code>`;
-      }
-      return formatPlainSegment(part);
-    }).join("");
+    // 1. Extract all backtick medical terms FIRST so **bold** / *italic* spans can cross them cleanly without leaking raw **
+    const medTerms = [];
+    const tokenized = String(t ?? "").replace(/`([^`]+)`/g, (_, rawInner) => {
+      const inner = rawInner.trim();
+      if (!inner) return "";
+      const id = medTerms.length;
+      medTerms.push(
+        `<code class="med-term" dir="ltr" data-speak="${escapeHtml(inner)}" title="اضغط لسماع النطق الطبي">${escapeHtml(inner)}</code>`
+      );
+      return `\uE000MT${id}\uE001`;
+    });
+    // 2. Run bold -> italic -> bidiHtml (placeholders pass through bidiHtml untouched)
+    const formatted = formatPlainSegment(tokenized);
+    // 3. Restore interactive <code class="med-term"> tags cleanly
+    return formatted.replace(/\uE000MT(\d+)\uE001/g, (_, id) => medTerms[Number(id)] || "");
   };
 
   const flushBq = () => {

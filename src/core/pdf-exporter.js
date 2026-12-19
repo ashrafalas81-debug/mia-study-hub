@@ -106,7 +106,7 @@ export async function exportFlowBlocksToDirectPdf({ blocksSourceEl, footerBrand 
         clone.querySelectorAll(".no-print, .spk-btn, .tm-ask-slide-btn").forEach(n => n.remove());
         curBox.appendChild(clone);
 
-        const isHeader = clone.classList.contains("zt-pdf-sec-hdr") || clone.classList.contains("exp-hdr");
+        const isHeader = clone.classList.contains("zt-pdf-sec-hdr") || clone.classList.contains("exp-hdr") || clone.classList.contains("mc-flow-sec-hdr");
         const hNow = curBox.scrollHeight;
         const overflows = hNow > CONTENT_MAX_H || (isHeader && hNow > CONTENT_MAX_H - 110);
 

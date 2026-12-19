@@ -19,16 +19,17 @@ export function initAskMeTool(ctx) {
   let VOICE_RECORDING = false, VOICE_TIMER_ID = null, VOICE_START_TS = 0, VOICE_ACCUM_TEXT = "";
   function renderAskMarkdown(rawText, isStreaming = false) {
     const { cleanBody } = parseReplyAndFollowups(rawText);
-    let html = renderMarkdown(cleanBody);
     const maxS = appState.picked?.pages || 999;
-    html = html.replace(/(?:\[\s*)?(?:<bdi[^>]*>)?Slide\s*(\d{1,3})(?:<\/bdi>)?(?:\s*\])?/gi, (full, numStr) => {
-      // Convert `[Slide N]` or standalone `Slide N` header pills cleanly
-      if (!full.includes("[") && !/^Slide\s*\d+$/i.test(full.replace(/<[^>]+>/g, "").trim())) return full;
+    // Extract [Slide N] citations BEFORE renderMarkdown so regex NEVER collides with rendered HTML attributes (e.g. title="...")
+    const tokenized = String(cleanBody || "").replace(/`?\[\s*Slide\s*(\d{1,3})\s*\]`?/gi, (full, numStr) => {
       const n = Number(numStr);
-      if (n >= 1 && n <= maxS) {
-        return `<button type="button" class="slide-cite-btn" data-slide="${n}" title="اضغط لفتح سلايد ${n} جنب الشات">📑 Slide ${n}</button>`;
-      }
+      if (n >= 1 && n <= maxS) return `@@MIASLIDE_${n}@@`;
       return full;
+    });
+    let html = renderMarkdown(tokenized);
+    html = html.replace(/(?:<bdi[^>]*>)?@@MIASLIDE_(\d{1,3})@@(?:<\/bdi>)?/g, (_, numStr) => {
+      const n = Number(numStr);
+      return `<button type="button" class="slide-cite-btn" data-slide="${n}" title="اضغط لفتح سلايد ${n} جنب الشات">Slide ${n}</button>`;
     });
     if (isStreaming) {
       html += `<span class="typing-caret" aria-hidden="true"></span>`;

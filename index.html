@@ -6,7 +6,7 @@
   <title>MIA Study · Lecture Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <link rel="stylesheet" href="styles/base.css" />
@@ -369,15 +369,15 @@
         <div class="studio-top-bar no-print">
           <div class="studio-bar-right">
             <span class="studio-pill-counter" id="tm-deck-counter">السلايد 1</span>
-            <button type="button" class="studio-ghost-btn active" id="tm-tab-slides">📖 السلايدات</button>
-            <button type="button" class="studio-ghost-btn" id="tm-tab-quiz">🎯 أسئلة المصطلحات</button>
-            <button type="button" class="studio-ghost-btn" id="tm-edit-setup">⚙️ جزء آخر</button>
+            <button type="button" class="studio-ghost-btn active" id="tm-tab-slides">السلايدات</button>
+            <button type="button" class="studio-ghost-btn" id="tm-tab-quiz">أسئلة المصطلحات</button>
+            <button type="button" class="studio-ghost-btn" id="tm-edit-setup">جزء آخر</button>
           </div>
           <div class="studio-bar-left">
-            <button id="btn-tm-vocab" class="studio-ghost-btn" type="button">🔊 القاموس</button>
-            <button id="btn-tm-ask" class="studio-ghost-btn" type="button">🩺 اسأل دكتورك</button>
-            <button id="btn-tm-direct-pdf" class="studio-pdf-btn" type="button">📥 تحميل الكتاب PDF</button>
-            <button id="download" class="studio-ghost-btn dev-only dev-inline" type="button">طباعة</button>
+            <button id="btn-tm-vocab" class="studio-ghost-btn" type="button">القاموس</button>
+            <button id="btn-tm-ask" class="studio-ghost-btn" type="button">اسأل دكتورك</button>
+            <button id="btn-tm-direct-pdf" class="studio-pdf-btn" type="button">تحميل PDF</button>
+            <button id="download" class="studio-ghost-btn" type="button">طباعة / PDF نصي</button>
             <button id="btn-preview" class="studio-ghost-btn dev-only dev-inline" type="button">معاينة A4</button>
           </div>
         </div>
@@ -512,14 +512,14 @@
         <div id="mc-view-bar" class="studio-top-bar no-print">
           <div class="studio-bar-right">
             <span class="studio-pill-counter" id="mc-deck-counter">بطاقة التأسيس</span>
-            <button type="button" class="studio-ghost-btn active" id="mc-tab-interactive">🗂️ بطاقات الشرح</button>
-            <button type="button" class="studio-ghost-btn" id="mc-toggle-all-cards">📜 عرض متصل</button>
-            <button type="button" class="studio-ghost-btn" id="mc-tab-pdf">📄 معاينة الملزمة</button>
-            <button type="button" class="studio-ghost-btn" id="mc-edit-setup">⚙️ جزء آخر</button>
+            <button type="button" class="studio-ghost-btn active" id="mc-tab-interactive">بطاقات الشرح</button>
+            <button type="button" class="studio-ghost-btn" id="mc-toggle-all-cards">عرض متصل</button>
+            <button type="button" class="studio-ghost-btn" id="mc-tab-pdf">معاينة الملزمة</button>
+            <button type="button" class="studio-ghost-btn" id="mc-edit-setup">جزء آخر</button>
           </div>
           <div class="studio-bar-left">
-            <button id="mc-direct-pdf" class="studio-pdf-btn" type="button">📥 تحميل الملزمة PDF</button>
-            <button id="mc-download" class="studio-ghost-btn dev-only dev-inline" type="button">طباعة</button>
+            <button id="mc-direct-pdf" class="studio-pdf-btn" type="button">تحميل الملزمة PDF</button>
+            <button id="mc-download" class="studio-ghost-btn" type="button">طباعة / PDF نصي</button>
           </div>
         </div>
         <p class="hint small" id="mc-dl-status" style="margin:0 0 8px;text-align:center;"></p>
@@ -602,16 +602,16 @@
         <div id="zt-toolbar" class="studio-top-bar no-print">
           <div class="studio-bar-right" id="zt-filters">
             <button type="button" class="studio-ghost-btn zt-fbtn active" data-zf="all">الكل</button>
-            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="exam">🔥 مواضع الأسئلة</button>
-            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="compare">⚖️ التفريقات</button>
-            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="cause_res">⚡ السببيات</button>
-            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="def">📘 التعريفات</button>
+            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="exam">مواضع الأسئلة</button>
+            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="compare">التفريقات</button>
+            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="cause_res">السببيات</button>
+            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="def">التعريفات</button>
           </div>
           <div class="studio-bar-left">
-            <button type="button" class="studio-ghost-btn" id="zt-occlude-btn">🙈 وضع التسميع</button>
-            <button type="button" class="studio-ghost-btn" id="zt-edit-setup">⚙️ جزء آخر</button>
-            <button type="button" class="studio-pdf-btn" id="zt-direct-pdf">📥 تحميل PDF</button>
-            <button type="button" class="studio-ghost-btn dev-only dev-inline" id="zt-print-btn">طباعة</button>
+            <button type="button" class="studio-ghost-btn" id="zt-occlude-btn">وضع التسميع</button>
+            <button type="button" class="studio-ghost-btn" id="zt-edit-setup">جزء آخر</button>
+            <button type="button" class="studio-pdf-btn" id="zt-direct-pdf">تحميل PDF</button>
+            <button type="button" class="studio-ghost-btn" id="zt-print-btn">طباعة / PDF نصي</button>
           </div>
         </div>
         <p class="hint small" id="zt-dl-status" style="margin:0 0 8px;text-align:center;"></p>
@@ -781,13 +781,15 @@
       <!-- FULL-SCREEN FOCUSED EXAM ARENA -->
       <div id="ex-fs" class="ex-fs no-print" hidden>
         <div class="ex-fs-top">
-          <div class="ex-fs-top-right">
-            <button type="button" class="top-btn" id="ex-fs-exit">✕ خروج مؤقت</button>
-            <span id="ex-fs-counter" class="ex-fs-counter">1 / 10</span>
-          </div>
-          <div class="ex-fs-top-left">
-            <span id="ex-fs-timer" class="ex-timer-pill" hidden>⏱️ 10:00</span>
-            <button type="button" class="primary" id="ex-fs-submit" style="min-height:36px; padding:6px 16px; font-size:13px;">تسليم اللجنة ✓</button>
+          <div class="ex-fs-inner">
+            <div class="ex-fs-top-right">
+              <button type="button" class="top-btn" id="ex-fs-exit">خروج مؤقت</button>
+              <span id="ex-fs-counter" class="ex-fs-counter">1 / 10</span>
+            </div>
+            <div class="ex-fs-top-left">
+              <span id="ex-fs-timer" class="ex-timer-pill" hidden>10:00</span>
+              <button type="button" class="primary" id="ex-fs-submit" style="min-height:36px; padding:6px 16px; font-size:13px;">تسليم اللجنة ✓</button>
+            </div>
           </div>
         </div>
         <div class="ex-fs-prog-bar"><div id="ex-fs-prog-fill"></div></div>
@@ -795,9 +797,11 @@
           <div id="ex-fs-card" class="ex-fs-card"></div>
         </div>
         <div class="ex-fs-nav">
-          <button type="button" class="secondary" id="ex-fs-prev">→ السؤال السابق</button>
-          <button type="button" class="secondary" id="ex-fs-map-btn">خريطة الأسئلة</button>
-          <button type="button" class="primary" id="ex-fs-next">السؤال التالي ←</button>
+          <div class="ex-fs-inner">
+            <button type="button" class="secondary" id="ex-fs-prev">→ السؤال السابق</button>
+            <button type="button" class="secondary" id="ex-fs-map-btn">خريطة الأسئلة</button>
+            <button type="button" class="primary" id="ex-fs-next">السؤال التالي ←</button>
+          </div>
         </div>
       </div>
 
@@ -900,8 +904,11 @@
             <div class="ask-slide-img-wrap" id="ask-sl-img-box">
               <img id="ask-sl-img" alt="Slide preview" />
             </div>
-            <button type="button" class="primary" id="ask-explain-this-slide" style="min-height:40px;font-size:13.5px;">🩺 اشرحلي السلايد ده</button>
-            <div class="ask-slide-txt" id="ask-sl-txt"></div>
+            <button type="button" class="primary" id="ask-explain-this-slide" style="min-height:40px;font-size:13.5px;">اشرحلي السلايد ده</button>
+            <details class="ask-sl-text-details">
+              <summary>عرض النص المستخرج للسلايد</summary>
+              <div class="ask-slide-txt" id="ask-sl-txt"></div>
+            </details>
           </div>
         </aside>
       </div>
@@ -1010,6 +1017,8 @@
       </div>
     </div>
   </aside>
+
+  <nav id="mobile-world-dock" class="mobile-world-dock no-print" aria-label="التنقل بين الأدوات" hidden></nav>
 
   <footer>Medical Intelligence Academy · MIA Study</footer>
 
@@ -1726,23 +1735,8 @@
     const renderGroup = (prefix) => {
       const sizesBox = $(`#${prefix}-range-sizes`);
       const partsBox = $(`#${prefix}-range-parts`);
-      if (!sizesBox || !partsBox) return;
-
-      sizesBox.innerHTML = "";
-      if (total > 10) {
-        for (const sz of sizeChoices) {
-          const lbl = sz === 0 ? `الكل (${total})` : `كل ${sz} صفحات`;
-          sizesBox.append(el("button", {
-            type: "button",
-            class: "r-size-btn" + (chunkSize === sz ? " active" : ""),
-            text: lbl,
-            onclick: () => {
-              const nextTo = sz === 0 ? total : Math.min(total, sz);
-              setRangeSelection(1, nextTo, { chunkSize: sz });
-            }
-          }));
-        }
-      }
+      if (!partsBox) return;
+      if (sizesBox) sizesBox.innerHTML = "";
 
       partsBox.innerHTML = "";
       const isFullActive = (from === 1 && to === total);

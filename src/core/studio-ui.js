@@ -105,8 +105,8 @@ export function setStage(viewOrSelector, stageName) {
 export function setActiveWorld(worldKey = "hub") {
   const safeKey = WORLD_META[worldKey] ? worldKey : "hub";
   document.body.dataset.world = safeKey;
-  const dock = document.getElementById("world-switcher");
-  if (dock) {
+  for (const dock of [document.getElementById("world-switcher"), document.getElementById("mobile-world-dock")]) {
+    if (!dock) continue;
     dock.hidden = safeKey === "hub";
     for (const btn of dock.querySelectorAll(".ws-pill")) {
       btn.classList.toggle("active", btn.dataset.world === safeKey);
@@ -115,22 +115,23 @@ export function setActiveWorld(worldKey = "hub") {
 }
 
 export function initWorldSwitcher(onSwitchWorld) {
-  const dock = document.getElementById("world-switcher");
-  if (!dock) return;
-  dock.innerHTML = "";
-  for (const key of WORLD_ORDER) {
-    const m = WORLD_META[key];
-    const btn = el("button", {
-      type: "button",
-      class: `ws-pill ws-${key}`,
-      "data-world": key,
-      title: m.label,
-      onclick: () => onSwitchWorld(key)
-    },
-      el("span", { class: "ws-ico", html: ICONS[m.icon] || "" }),
-      el("span", { class: "ws-txt", text: m.short })
-    );
-    dock.append(btn);
+  for (const dock of [document.getElementById("world-switcher"), document.getElementById("mobile-world-dock")]) {
+    if (!dock) continue;
+    dock.innerHTML = "";
+    for (const key of WORLD_ORDER) {
+      const m = WORLD_META[key];
+      const btn = el("button", {
+        type: "button",
+        class: `ws-pill ws-${key}`,
+        "data-world": key,
+        title: m.label,
+        onclick: () => onSwitchWorld(key)
+      },
+        el("span", { class: "ws-ico", html: ICONS[m.icon] || "" }),
+        el("span", { class: "ws-txt", text: m.short })
+      );
+      dock.append(btn);
+    }
   }
 }
 

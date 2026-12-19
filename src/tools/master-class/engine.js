@@ -55,7 +55,7 @@ Before a 1st-year med student can understand a specialty lecture (whether Geneti
 - For EACH row:
   - "term_en": Exact English prerequisite term
   - "term_ar": Short Arabic name
-  - "in_body_ar": What it ACTUALLY means/looks like inside the student's own body/cell in vivid, everyday Egyptian Arabic (NOT dry dictionary prose!)
+  - "in_body_ar": What it ACTUALLY means in vivid, everyday Egyptian Arabic that fits the lecture's exact specialty (inside the body/cell for Anatomy/Physiology/Genetics/Biochemistry, in the lab/patient for Micro/Path/Pharma, or in real research/data for Biostatistics/Research — NEVER force "inside your body" for math/stats/research!)
   - "link_next_ar": How it connects to the previous/next step AND why we need it in THIS lecture!`;
 
   return `You are MIA Master Class Curriculum Architect for 1st-year medical students (BUILD FOUNDATION -> UNDERSTAND FROM ZERO -> SOLVE EXAMS).
@@ -78,8 +78,8 @@ Return STRICT JSON:
     {
       "term_en": "Core Term 1",
       "term_ar": "المعنى المختصر",
-      "in_body_ar": "يعني إيه جوه جسمك أو خليتك ببساطة وتخيل ملموس",
-      "link_next_ar": "إزاي بيبني المصطلح اللي بعده وإزاي هنحتاجه في المحاضرة ⬇️"
+      "in_body_ar": "معناه ببساطة وتخيل ملموس يناسب تخصص المحاضرة (في الجسم أو الخلية أو المعمل أو البيانات البحثية)",
+      "link_next_ar": "إزاي بيبني المصطلح اللي بعده وإزاي هنحتاجه في المحاضرة"
     }
   ],`}
   "concepts": [
@@ -112,7 +112,7 @@ PEDAGOGICAL STRUCTURE FOR EACH CONCEPT (SUPER CLEAR, WARM, STEP-BY-STEP):
    - "sequence": {"type":"sequence","title":"التسلسل خطوة بخطوة","steps":["خطوة 1 بدون ترقيم في أولها","خطوة 2"]}
    - "cards": {"type":"cards","title":"تفصيل النقاط والمصطلحات","items":[{"head":"English Term","body":"معناه ووظيفته في سطر واضح"}]}
 5. "exam_focus": CRITICAL! NEVER write generic study advice like "ركز على الفرق بينهم"! Instead, write a CONCRETE EXAM CLUE & REPHRASING KEY that solves an exam question immediately, following this exact style:
-   "لو لقيت في رأس السؤال كلمة [English Buzzword / Clinical Clue] ⬅️ اختار فوراً [Exact Answer] — وخد بالك في الامتحان بيغيّروا صيغة السلايد ويقولوا [Alternative Exam Wording] أو بيحطوا [Famous Distractor] عشان يلخبطوك!"
+   "لو لقيت في رأس السؤال كلمة [English Buzzword / Clinical Clue] ← اختار فوراً [Exact Answer] — وخد بالك في الامتحان بيغيّروا صيغة السلايد ويقولوا [Alternative Exam Wording] أو بيحطوا [إجابة مضللة مشهورة] عشان يلخبطوك!"
 6. "clinic_quiz": EXACTLY 1 English 4-option MCQ strictly from "slides_data" (NO A./B. prefixes, NEVER "All of the above") with 0-based "answer_index" (0..3) AND "why_ar" (1-2 friendly Egyptian sentences explaining why the right choice is correct).
 
 Return STRICT JSON:
@@ -124,7 +124,7 @@ export async function generateFoundationChain({ slice, settings, signal }) {
     settings,
     role: "gemini",
     system: "You are an elite Egyptian medical educator building a sequential prerequisite foundation table for 1st-year medical students. Return strict JSON only.",
-    prompt: `Analyze these lecture slides and build a colorful, sequential 6-step prerequisite foundation chain ("specialty_ar" and "foundation_chain") ordered from smallest/most basic building block to larger concept so each step builds the next (e.g., DNA -> Gene -> Allele -> Chromosome -> RNA -> Protein in Genetics, or equivalent in Anatomy/Biochemistry/Physiology/Research). Explain each term vividly inside the student's body in warm Egyptian Arabic while keeping terms in English script!
+    prompt: `Analyze these lecture slides and build a sequential 6-step prerequisite foundation chain ("specialty_ar" and "foundation_chain") ordered from smallest/most basic building block to larger concept so each step builds the next (e.g., DNA -> Gene -> Allele -> Chromosome -> RNA -> Protein in Genetics, or Population -> Sample -> Variable -> Distribution -> Mean/Median/Mode in Biostatistics, or equivalent in Anatomy/Biochemistry/Physiology). Explain each term vividly in warm Egyptian Arabic fitting the exact specialty (body/cell for biomedical, lab/patient for clinical, or real data/study examples for statistics/research) while keeping terms in English script!
 Return JSON: {"specialty_ar":"...","foundation_chain":[{"term_en":"...","term_ar":"...","in_body_ar":"...","link_next_ar":"..."}]}
 SLIDES:\n${JSON.stringify(slice.slice(0, 12).map(s => ({ n: s.n, text: (s.text || "").slice(0, 700) })))}`,
     maxTokens: 2600,

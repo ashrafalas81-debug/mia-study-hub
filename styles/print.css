@@ -14,19 +14,21 @@
       body.printing-tm .p-cover { height: 209mm; overflow: hidden; }
       body.printing-tm .p-page:last-child { page-break-after: auto; break-after: auto; }
 
-      html:has(body.printing-mc), body.printing-mc { margin: 0 !important; padding: 0 !important; background: #FFFFFF !important; width: 210mm; }
+      html:has(body.printing-mc), body.printing-mc { margin: 0 !important; padding: 0 !important; background: #FFFFFF !important; width: 100%; }
       body.printing-mc header.top, body.printing-mc main, body.printing-mc footer, body.printing-mc .toast-wrap, body.printing-mc #print-book, body.printing-mc #ex-print-book, body.printing-mc #zt-print-book { display: none !important; }
-      body.printing-mc #mc-print-book { display: block !important; width: 210mm; }
-      /* Block display prevents Chrome flex-column page-break overlapping! */
-      body.printing-mc .mc-page {
-        display: block !important; width: 210mm !important; min-height: 0 !important; height: auto !important;
-        background: #FFFFFF !important; overflow: visible !important;
-        page-break-after: always; break-after: page; margin: 0; padding-bottom: 6mm;
+      body.printing-mc #mc-print-book { display: block !important; width: 100%; }
+      body.printing-mc .mc-flow-doc {
+        display: block !important; width: 100% !important; max-width: none !important;
+        padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
       }
-      body.printing-mc .mc-page:last-child { page-break-after: auto; break-after: auto; }
-      body.printing-mc .mc-body-flow { display: block !important; }
-      body.printing-mc .mc-body-flow > * { margin-bottom: 4mm; }
-      body.printing-mc .mc-header { break-after: avoid; page-break-after: avoid; }
+      body.printing-mc .mc-flow-doc > * { margin-bottom: 3.5mm !important; }
+      body.printing-mc .mc-flow-sec-hdr { break-after: avoid; page-break-after: avoid; margin-top: 5mm !important; }
+      body.printing-mc .mc-card,
+      body.printing-mc .mc-pdf-bi-wrap,
+      body.printing-mc .mc-exam-box,
+      body.printing-mc .mc-clinic-quiz,
+      body.printing-mc .mc-diag-grid,
+      body.printing-mc .mc-found-wrap { break-inside: avoid; page-break-inside: avoid; }
 
       html:has(body.printing-ex), body.printing-ex { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 210mm; }
       body.printing-ex header.top, body.printing-ex main, body.printing-ex footer, body.printing-ex .toast-wrap, body.printing-ex #print-book, body.printing-ex #mc-print-book, body.printing-ex #zt-print-book { display: none !important; }
