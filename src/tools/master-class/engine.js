@@ -101,22 +101,22 @@ ${mcLangRule(opts.lang)} ${mcDepthRule(opts.depth)}
 ${opts.notes ? "Student instructions: " + opts.notes : ""}
 
 STRICT ZERO-SKIP COMPLETENESS RULE:
-- You MUST cover EVERY key medical fact, classification, number, anatomical relation, mechanism step, and diagram label present in "slides_data". NEVER omit or skip a slide's content!
+- You MUST cover EVERY key medical fact, sentence, classification, number, anatomical relation, mechanism step, and diagram label present in "slides_data". NEVER omit or skip a slide's content!
 
-PEDAGOGICAL STRUCTURE FOR EACH CONCEPT (SUPER CLEAR, WARM, STEP-BY-STEP):
-1. "intuition_ar": Start from ZERO! In 3-5 smooth, friendly, easy-to-follow Egyptian sentences (95-150 words), explain ALL core ideas behind these exact slides clearly. Explain *why* the body does this or *how* the structure is arranged. Keep medical terms in English with their natural Arabic meaning.
-2. "analogy_ar": 1-2 memorable sentences giving a relatable everyday analogy ("تخيلها بالظبط زي...") that locks the concept in memory forever.
-3. "english_bilingual": 3-5 exam-faithful English bullet points covering EVERY major point from "slides_data", paired with crystal-clear Egyptian Arabic meaning: [{"en":"Exact concise English fact from slide","ar":"معناها الطبي الواضح بالمصري"}].
-4. "blocks": Include ONE structured visual organizer that captures ALL remaining details/classifications/steps cleanly:
+PEDAGOGICAL STRUCTURE FOR EACH CONCEPT (DEEP EGYPTIAN ARABIC, ZERO CLUTTER):
+1. "intuition_ar": Start from ZERO! Write a DEEP, warm, thorough Egyptian Arabic explanation (120-220 words) that explains EVERY single point and sentence on these slides cleanly in structured short paragraphs or newline-separated points (use "\\n" between points so it is easy to scan!). Explain *why* things happen before naming complex terms. Always keep English medical terms in exact English script wrapped in single backticks like \`Central Tendency\` or \`Synovial Joint\` so the UI renders clean clickable pronunciation pills.
+2. "analogy_ar": 1-2 crisp, memorable sentences giving a relatable everyday analogy ("تخيلها زي...") that locks the concept in memory forever.
+3. "english_bilingual": 2-4 concise exam-faithful English bullets paired with Egyptian Arabic meaning (used for the printable A4 PDF handout only): [{"en":"Exact concise English fact from slide","ar":"معناها الطبي الواضح بالمصري"}].
+4. "blocks": Include ONE structured visual organizer ONLY when the slide genuinely contains a table, comparison, pathway/steps, or classification (otherwise return []):
    - "comparison": {"type":"comparison","title":"فرّق بينهم في ثانية","left_title":"...","left_points":["..."],"right_title":"...","right_points":["..."]}
    - "sequence": {"type":"sequence","title":"التسلسل خطوة بخطوة","steps":["خطوة 1 بدون ترقيم في أولها","خطوة 2"]}
    - "cards": {"type":"cards","title":"تفصيل النقاط والمصطلحات","items":[{"head":"English Term","body":"معناه ووظيفته في سطر واضح"}]}
-5. "exam_focus": CRITICAL! NEVER write generic study advice like "ركز على الفرق بينهم"! Instead, write a CONCRETE EXAM CLUE & REPHRASING KEY that solves an exam question immediately, following this exact style:
-   "لو لقيت في رأس السؤال كلمة [English Buzzword / Clinical Clue] ← اختار فوراً [Exact Answer] — وخد بالك في الامتحان بيغيّروا صيغة السلايد ويقولوا [Alternative Exam Wording] أو بيحطوا [إجابة مضللة مشهورة] عشان يلخبطوك!"
+5. "exam_focus": CRITICAL! NEVER write generic advice like "ركز على الفرق بينهم"! Write a CONCRETE EXAM CLUE & TRAP that solves an MCQ immediately:
+   "لو لقيت في رأس السؤال كلمة [English Buzzword / Clinical Clue] ← اختار فوراً [Exact Answer] — وخد بالك في الامتحان بيغيّروا الصيغة ويقولوا [Alternative Exam Wording] أو بيحطوا [إجابة مضللة مشهورة] عشان يلخبطوك!"
 6. "clinic_quiz": EXACTLY 1 English 4-option MCQ strictly from "slides_data" (NO A./B. prefixes, NEVER "All of the above") with 0-based "answer_index" (0..3) AND "why_ar" (1-2 friendly Egyptian sentences explaining why the right choice is correct).
 
 Return STRICT JSON:
-{"concepts":[{"concept_id":"...","title_ar":"...","category":"...","source_slides":[3,4],"intuition_ar":"...","analogy_ar":"...","english_bilingual":[{"en":"...","ar":"..."}],"blocks":[{"type":"comparison","title":"...","left_title":"...","left_points":["..."],"right_title":"...","right_points":["..."]}],"exam_focus":"...","clinic_quiz":[{"type":"MCQ","question_en":"...","options_en":["...","...","...","..."],"answer_index":1,"answer_en":"...","why_ar":"..."}]}]}`;
+{"concepts":[{"concept_id":"...","title_ar":"...","category":"...","source_slides":[3,4],"intuition_ar":"...","analogy_ar":"...","english_bilingual":[{"en":"...","ar":"..."}],"blocks":[],"exam_focus":"...","clinic_quiz":[{"type":"MCQ","question_en":"...","options_en":["...","...","...","..."],"answer_index":1,"answer_en":"...","why_ar":"..."}]}]}`;
 }
 
 export async function generateFoundationChain({ slice, settings, signal }) {

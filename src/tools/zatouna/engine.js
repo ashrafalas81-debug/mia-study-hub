@@ -1,4 +1,4 @@
-// ==================== TOOL: EL-ZATOUNA — PURE AI & FORMATTING ENGINE (ZERO DOM!) ====================
+// ==================== TOOL: EL-ZATOUNA v2 — 3-TAB PARALLEL AI ENGINE (ITEMS + TRICKS + CONFUSION KILLER) ====================
 import { escapeHtml, bidiHtml, cleanSlideTextForPrompt } from "../../core/text-bidi.js";
 import { ensureLiveModels, parseJsonLoose, PROVIDERS } from "../../core/ai-client.js";
 
@@ -10,7 +10,6 @@ export const ZT_ROLE_META = {
   exam:    { label: "موضع سؤال", cls: "exam" }
 };
 
-// Bulletproof sanitizer: strips ANY leaked [[ ]], {{ }}, (( )), << >>, backticks, or markdown markers
 export function stripZtMarkers(raw) {
   return String(raw || "")
     .replace(/\bCODE\d+\b/g, "")
@@ -20,67 +19,61 @@ export function stripZtMarkers(raw) {
     .trim();
 }
 
-// Recursive Bulletproof Rich Formatter (ZERO raw brackets, per-word PDF highlighter, strict BiDi isolation!)
+export function hasNewZatounaSchema(ztData) {
+  return Boolean(
+    ztData &&
+    ((Array.isArray(ztData.items) && ztData.items.length > 0) ||
+     (Array.isArray(ztData.tricks) && ztData.tricks.length > 0) ||
+     (Array.isArray(ztData.sets) && ztData.sets.length > 0))
+  );
+}
+
+// Formats Arabic prose with clean clickable <bdi class="en-inline" dir="ltr"> terms (safe for Web & PDF!)
 export function formatZatounaHtml(raw, { forPdf = false } = {}) {
   let txt = String(raw || "")
     .replace(/\bCODE\d+\b/g, "")
     .replace(/\[\[([^\[\]]+)\]\]/g, "`$1`")
     .replace(/\{\{([^{}]+)\}\}/g, "**$1**")
-    .replace(/\(\(([^()]+)\)\)/g, "$1")
-    .replace(/<<([^<>]+)>>/g, "$1")
-    .replace(/\[\[([^\[\]]+)\]\]/g, "`$1`")
-    .replace(/\{\{([^{}]+)\}\}/g, "**$1**")
     .replace(/\[\[|\]\]|\{\{|\}\}|\(\(|\)\)|<<|>>/g, "")
+    .replace(/⬅️|⬅/g, "←")
+    .replace(/➡️|➡/g, "→")
     .trim();
 
+  const medTerms = [];
   const renderTerm = term => {
     const clean = stripZtMarkers(term).replace(/^[.,;:]+|[.,;:]+$/g, "").trim();
     if (!clean) return "";
     if (forPdf) {
       return `<bdi class="zt-pdf-en" dir="ltr">${escapeHtml(clean)}</bdi>`;
     }
-    return `<code class="med-term" dir="ltr" data-speak="${escapeHtml(clean)}" title="اضغط لسماع النطق الطبي">${escapeHtml(clean)}</code>`;
+    return `<bdi class="en-inline" dir="ltr" lang="en" data-speak="${escapeHtml(clean)}" title="اضغط لسماع النطق الطبي">${escapeHtml(clean)}</bdi>`;
   };
 
-  // Per-word inline-block highlight for PDF (100% immune to html2canvas multi-line RTL bounding-box wipeout!)
-  const wrapHighlight = inner => {
-    if (!forPdf) {
-      const sub = inner.split(/(`[^`]+`)/g).map(sp =>
-        (sp.startsWith("`") && sp.endsWith("`")) ? renderTerm(sp.slice(1, -1)) : bidiHtml(sp)
-      ).join("");
-      return `<mark class="zt-hl-key">${sub}</mark>`;
-    }
-    return inner.split(/(`[^`]+`)/g).map(sp => {
-      if (sp.startsWith("`") && sp.endsWith("`")) return renderTerm(sp.slice(1, -1));
-      return sp.split(/(\s+)/).map(tok => {
-        if (!tok) return "";
-        if (/^\s+$/.test(tok)) return " ";
-        return `<span class="zt-pdf-hl">${bidiHtml(tok)}</span>`;
-      }).join("");
-    }).join("");
-  };
+  const tokenized = txt.replace(/`([^`]+)`/g, (_, inner) => {
+    const id = medTerms.length;
+    medTerms.push(renderTerm(inner));
+    return `\uE000ZT${id}\uE001`;
+  });
 
-  const renderPlainAndBold = seg => {
-    const boldParts = seg.split(/(\*\*[^*]+\*\*)/g);
-    return boldParts.map(bp => {
-      if (bp.length > 4 && bp.startsWith("**") && bp.endsWith("**")) {
-        const inner = bp.slice(2, -2).trim();
-        return inner ? wrapHighlight(inner) : "";
-      }
-      return bidiHtml(bp.replace(/\*\*/g, ""));
-    }).join("");
-  };
+  const bolded = tokenized.replace(/\*\*([^*]+)\*\*/g, (_, inner) => {
+    return forPdf ? `<b>${inner}</b>` : `<strong>${inner}</strong>`;
+  });
 
-  const parts = txt.split(/(`[^`]+`)/g);
+  const parts = bolded.split(/(<strong>|<\/strong>|<b>|<\/b>)/g);
   let html = parts.map(p => {
-    if (p.length >= 2 && p.startsWith("`") && p.endsWith("`")) return renderTerm(p.slice(1, -1));
-    return renderPlainAndBold(p);
+    if (p === "<strong>" || p === "</strong>" || p === "<b>" || p === "</b>") return p;
+    return bidiHtml(p).replace(/<bdi dir="ltr" lang="en">([^<]+)<\/bdi>/g, (_, en) => {
+      const trimmed = en.trim();
+      if (!forPdf && /^[A-Za-z][A-Za-z0-9\-\/\s]{1,42}$/.test(trimmed)) {
+        return `<bdi class="en-inline" dir="ltr" lang="en" data-speak="${escapeHtml(trimmed)}" title="اضغط لسماع النطق الطبي">${escapeHtml(trimmed)}</bdi>`;
+      }
+      return `<bdi dir="ltr" lang="en">${escapeHtml(en)}</bdi>`;
+    });
   }).join("");
 
-  html = html.replace(/\.\s*،/g, "،");
-
+  html = html.replace(/\uE000ZT(\d+)\uE001/g, (_, id) => medTerms[Number(id)] || "");
   if (forPdf) {
-    html = html.replace(/⬅️|⬅|➡️|➡|->|=>/g, `<span class="zt-pdf-arr">&#x200F;←&#x200F;</span>`);
+    html = html.replace(/->|=>/g, `<span class="zt-pdf-arr">&#x200F;←&#x200F;</span>`);
   }
   return html;
 }
@@ -98,6 +91,7 @@ export function isNonTeachingSlide(sl) {
   return false;
 }
 
+// Keep backward-compatible helper for any legacy saved data
 export function normalizeZatounaSections(ztData) {
   if (Array.isArray(ztData?.sections) && ztData.sections.length) {
     return ztData.sections.filter(sec => Array.isArray(sec?.nodes) && sec.nodes.length);
@@ -108,102 +102,161 @@ export function normalizeZatounaSections(ztData) {
   return [];
 }
 
-export function buildZatounaChunkPrompt(slides, chunkIdx, totalChunks, lectureTitle) {
-  const teachingSlides = slides.filter(s => !isNonTeachingSlide(s));
-  const activeSlides = teachingSlides.length ? teachingSlides : slides;
-  const firstN = activeSlides[0]?.n || slides[0]?.n || 1;
-  const lastN = activeSlides[activeSlides.length - 1]?.n || slides[slides.length - 1]?.n || firstN;
-  const targetMin = Math.max(4, Math.round(activeSlides.length * 1.1));
-  const targetMax = Math.max(targetMin + 4, Math.round(activeSlides.length * 1.9));
+function buildItemsAndTricksPrompt(activeSlides, from, to, title) {
+  const slidePayload = activeSlides.map(s => ({
+    n: s.n,
+    text: cleanSlideTextForPrompt(s.text || "").slice(0, 1400)
+  }));
+  const targetItems = Math.min(18, Math.max(12, Math.round(activeSlides.length * 1.1)));
+  const targetTricks = Math.min(12, Math.max(8, Math.round(activeSlides.length * 0.7)));
 
-  return `You are "El-Zatouna (الزتونة)" — the smartest, clearest Egyptian medical senior writing an A+ exam-ready summary sheet for a 1st-year medical student.
+  return `You are "El-Zatouna (الزتونة)" — an elite Egyptian medical educator building a razor-sharp 3-tab exam mastery hub for a 1st-year medical student.
 
-LECTURE: "${lectureTitle || "Medical Lecture"}"${totalChunks > 1 ? ` — Part ${chunkIdx + 1}/${totalChunks}` : ""} (Teaching Slides ${firstN}–${lastN}).
+LECTURE: "${title || "Medical Lecture"}" (Slides ${from}–${to}).
 
-WHAT MAKES YOUR SUMMARY BRILLIANT (READ CAREFULLY):
-1. GROUP INTO LOGICAL THEMATIC STATIONS ("sections"):
-   - Organize the lecture into 3 to 6 logical chapters/stations (e.g., "١. تعريف وتصنيف المفاصل", "٢. المفاصل الليفية الثابتة (Fibrous)", "٣. المفاصل الغضروفية (Cartilaginous)", "٤. المفاصل الزلالية (Synovial) وتركيبها وحركاتها").
-   - NEVER dump 35 fragmented one-line bullets! Merge closely related details of the SAME sub-concept into ONE rich, crystal-clear, connected sentence.
-   - Aim for ${targetMin} to ${targetMax} well-crafted, high-density, connected numbered points total across all sections.
-2. NATURAL 1ST-YEAR FLOW ("جمل مترابطة بتشرح بعضها ببساطة"):
-   - Write in smooth, natural, crystal-clear Egyptian Arabic that a 1st-year med student understands immediately on first read.
-   - Make each numbered point flow logically from the previous one.
-   - When introducing a tough Latin/Greek term (like Gomphosis, Synchondrosis, Retinacula, Aponeurosis), add a quick 2–4 word plain Egyptian intuition so the student truly UNDERSTANDS, not just memorizes!
-3. ZERO SKIPPING, ZERO JUNK, ZERO REPETITION:
-   - Cover 100% of real medical facts, classifications, anatomical structures, examples, numbers, mechanisms, and clinical points from the teaching slides.
-   - STRICTLY SKIP cover slides, ILO / Learning Objectives, titles, and diagram-label-only slides.
-   - NEVER repeat the same fact twice in two different points!
-4. CLEAN, RESTRAINED FORMATTING (ONLY 2 SIMPLE MARKERS — NEVER USE [[ ]], {{ }}, (( )), OR << >>!):
-   - Wrap English medical terms in single backticks: \`Fibrous joints\`, \`Ossification\`, \`Hinge joint\`.
-   - Wrap ONLY the 1–2 MOST decisive Arabic key facts/numbers in double asterisks: **مبيسمحش بأي حركة**, **حالة مرضية**, **محور أفقي**.
-   - NEVER over-highlight! At least 75% of each sentence MUST remain calm plain text.
-   - DO NOT put any markdown or backticks inside "section_title", "item_a", or "item_b".
-5. OPTIONAL CAUSE->EFFECT & EXAM CLUE SUB-LINES (ONLY WHEN TRULY GENUINE!):
-   - "cause_effect": Leave empty "" for normal definitions/classifications! Fill ONLY when there is a REAL cause/mechanism leading to a consequence.
-   - "exam_tip": Leave empty "" unless there is a REAL high-yield MCQ trap or buzzword.
-6. SHARP CONTRASTS TABLE ("contrasts"):
-   - Extract 3 to 6 crisp side-by-side comparison pairs of easily confused terms from these slides.
-   - CRITICAL RTL RULE FOR "exam_clue_ar": ALWAYS write in clear Arabic FIRST, then the English keyword in backticks, e.g. "لو السؤال قالك التصاق قوي ← اختار \`Palms & Soles\`؛ ولو سائب ← اختار \`Dorsum\`" (NEVER chain multiple English phrases with arrows!).
+Generate TWO comprehensive sections from the teaching slides below (skip cover/ILO/references slides):
+
+1. "items" (EXACTLY ${targetItems} high-yield MCQ trigger cards covering the entire lecture range):
+   - "cue": Exact English MCQ trigger phrase / clinical presentation / stem keyword.
+   - "ans": Exact English answer + short Arabic meaning (e.g. "Arithmetic mean — المتوسط الحسابي").
+   - "explain": 2 to 3 CLEAR, detailed Egyptian Arabic sentences explaining the exact mechanism/reason so the student deeply understands *why* this is the right answer. Wrap English medical terms in single backticks \`Term\`.
+   - "slide": Exact integer slide number (${from}..${to}).
+
+2. "tricks" (EXACTLY ${targetTricks} professor-trap & look-alike cards):
+   - "title": Clear English concept/trap title.
+   - "concept": 2 to 3 clear Egyptian Arabic sentences explaining the actual medical concept simply first (never cryptic!).
+   - "trap": How professors twist the wording in MCQs + the exact right answer.
+   - "vs": Contrast with the closest look-alike concept that students confuse it with.
+   - "slide": Exact integer slide number (${from}..${to}).
 
 Return STRICT JSON ONLY:
 {
-  "thread_summary_ar": "خريطة المحاضرة في سطرين واضحين بالمصري بتربط الصورة الكبيرة كلها قبل ما الطالب يقرأ النقط",
-  "sections": [
-    {
-      "section_title": "عنوان المحطة الواضح بالمصري",
-      "nodes": [
-        {
-          "role": "def | cause | result | compare | exam",
-          "slides": [${firstN}],
-          "statement_ar": "جملة مصرية مترابطة فيها المصطلح بـ \`English\` والكلمة المحورية فقط بـ **highlight**.",
-          "cause_effect": "",
-          "exam_tip": ""
-        }
-      ]
-    }
+  "summary": "ملخص خريطة المحاضرة في سطرين بالمصري الواضح",
+  "items": [
+    {"cue": "...", "ans": "...", "explain": "...", "slide": ${from}}
   ],
-  "contrasts": [
+  "tricks": [
+    {"title": "...", "concept": "...", "trap": "...", "vs": "...", "slide": ${from}}
+  ]
+}
+
+TEACHING SLIDES:
+${JSON.stringify(slidePayload)}`;
+}
+
+function buildSortingSetsPrompt(activeSlides, from, to, title) {
+  const slidePayload = activeSlides.map(s => ({
+    n: s.n,
+    text: cleanSlideTextForPrompt(s.text || "").slice(0, 1300)
+  }));
+
+  return `You are "El-Zatouna Confusion Killer" — designing an interactive rapid sorting game ("افصل المتشابهات") for a 1st-year medical student.
+
+LECTURE: "${title || "Medical Lecture"}" (Slides ${from}–${to}).
+
+Generate 3 to 4 easily confused comparison groups ("sets") strictly from the lecture slides below:
+- "groupTitle": Clear Arabic + English title of the confused group (e.g. "مقاييس النزعة المركزية (Mean vs Median vs Mode)").
+- "options": 3 or 4 short English category names (exact terms students confuse).
+- "drills": 6 to 8 distinguishing clues per group:
+  - "clue": A concise clinical feature, exam phrasing, or property (Arabic with English keywords in backticks, or clear English clue).
+  - "ans": 0-based integer index into "options" (0..options.length-1).
+  - "why": 1 to 2 crisp Egyptian Arabic sentences explaining *why* it belongs to that option.
+
+Return STRICT JSON ONLY:
+{
+  "sets": [
     {
-      "item_a": "Term A",
-      "item_b": "Term B",
-      "key_diff_ar": "الفرق الجوهري الحاسم بالمصري",
-      "exam_clue_ar": "لو قالك كذا ← اختار \`Term A\`؛ ولو قالك كذا ← اختار \`Term B\`"
+      "groupTitle": "...",
+      "options": ["Option 1", "Option 2", "Option 3"],
+      "drills": [
+        {"clue": "...", "ans": 0, "why": "..."}
+      ]
     }
   ]
 }
 
-TEACHING SLIDES (${firstN}–${lastN}):
-${JSON.stringify(activeSlides.map(s => ({ n: s.n, text: cleanSlideTextForPrompt(s.text || "").slice(0, 1900) })))}`;
+TEACHING SLIDES:
+${JSON.stringify(slidePayload)}`;
 }
 
-// Pure Reusable Generator (can be called directly from ANY React/Next.js/Node app!)
+function sanitizeItems(rawItems, from, to) {
+  if (!Array.isArray(rawItems)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const it of rawItems) {
+    const cue = stripZtMarkers(it?.cue || "");
+    const ans = stripZtMarkers(it?.ans || "");
+    const explain = String(it?.explain || "").trim();
+    if (!cue || !ans) continue;
+    const key = cue.toLowerCase().slice(0, 60);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const sn = Math.max(from, Math.min(to, Number(it?.slide) || from));
+    out.push({ cue, ans, explain, slide: sn });
+  }
+  return out;
+}
+
+function sanitizeTricks(rawTricks, from, to) {
+  if (!Array.isArray(rawTricks)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const tr of rawTricks) {
+    const title = stripZtMarkers(tr?.title || "");
+    const concept = String(tr?.concept || "").trim();
+    const trap = String(tr?.trap || "").trim();
+    const vs = String(tr?.vs || "").trim();
+    if (!title || (!concept && !trap)) continue;
+    const key = title.toLowerCase().slice(0, 60);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const sn = Math.max(from, Math.min(to, Number(tr?.slide) || from));
+    out.push({ title, concept, trap, vs, slide: sn });
+  }
+  return out;
+}
+
+function sanitizeSets(rawSets) {
+  if (!Array.isArray(rawSets)) return [];
+  const out = [];
+  for (const st of rawSets) {
+    const groupTitle = stripZtMarkers(st?.groupTitle || "");
+    const options = Array.isArray(st?.options) ? st.options.map(o => stripZtMarkers(o)).filter(Boolean).slice(0, 4) : [];
+    if (options.length < 2) continue;
+    const drills = [];
+    for (const dr of (Array.isArray(st?.drills) ? st.drills : [])) {
+      const clue = String(dr?.clue || "").trim();
+      const ans = Number(dr?.ans);
+      const why = String(dr?.why || "").trim();
+      if (!clue || !Number.isInteger(ans) || ans < 0 || ans >= options.length) continue;
+      drills.push({ clue, ans, why });
+    }
+    if (drills.length >= 2) {
+      out.push({ groupTitle: groupTitle || options.join(" vs "), options, drills });
+    }
+  }
+  return out;
+}
+
+// Fast 2-Batch Parallel Generator (Batch A: items + tricks | Batch B: sets game)
 export async function generateZatounaData({ slidesSlice, from, to, title, settings, signal, onProgress = () => {} }) {
   await ensureLiveModels(false);
   const fastModel = settings.lanes[0].model;
   const fallbacks = [...new Set([fastModel, settings.lanes[1].model, settings.lanes[2].model])];
 
-  // Parallel Speed Chunking: <=10 slides -> 1 call; 11..24 -> 2 parallel calls (~2x faster!); >24 -> ~14-slide parallel chunks!
-  const chunks = [];
-  if (slidesSlice.length <= 10) {
-    chunks.push(slidesSlice);
-  } else {
-    const numChunks = slidesSlice.length <= 24 ? 2 : Math.ceil(slidesSlice.length / 14);
-    const perChunk = Math.ceil(slidesSlice.length / numChunks);
-    for (let i = 0; i < slidesSlice.length; i += perChunk) chunks.push(slidesSlice.slice(i, i + perChunk));
-  }
+  const teachingSlides = slidesSlice.filter(s => !isNonTeachingSlide(s));
+  const activeSlides = teachingSlides.length ? teachingSlides : slidesSlice;
 
-  let doneChunks = 0;
-  onProgress({ pct: 25, text: `🫒 جاري تنظيم وربط سلايد ${from}–${to} في محطات وجمل ذكية مترابطة…` });
+  onProgress({ pct: 18, text: `جاري تجهيز شفرات الأسئلة وتريكات الدكاترة ولعبة التفريقات (${from}–${to})…` });
 
-  const runChunk = async (ch, idx) => {
-    const prompt = buildZatounaChunkPrompt(ch, idx, chunks.length, title);
+  const callJson = async (prompt, maxTokens) => {
     const res = await PROVIDERS.openrouter.generate({
       model: fastModel,
       fallbacks,
       costCat: "zt",
-      system: "You are El-Zatouna Medical Educator. Output strictly valid JSON only. Never use [[ ]], {{ }}, (( )), or << >> markers.",
+      system: "You are El-Zatouna Medical Educator. Output strictly valid JSON only.",
       text: prompt,
-      maxTokens: 6400,
+      maxTokens,
       temperature: 0.25,
       reasoningEffort: "minimal",
       signal,
@@ -212,110 +265,48 @@ export async function generateZatounaData({ slidesSlice, from, to, title, settin
     return parseJsonLoose(res.text);
   };
 
-  let lastChunkErr = null;
-  const settledChunks = await Promise.allSettled(chunks.map(async (ch, idx) => {
-    let parsed;
+  const runWithRetry = async (fn, label) => {
     try {
-      parsed = await runChunk(ch, idx);
+      return await fn();
     } catch (e) {
       if (e?.code === "aborted" || e?.name === "AbortError") throw e;
-      console.warn("[MIA ZT chunk retry]", e?.message || e);
-      parsed = await runChunk(ch, idx);
+      console.warn(`[MIA ZT ${label} retry]`, e?.message || e);
+      return await fn();
     }
-    doneChunks++;
-    onProgress({
-      pct: Math.round(25 + (doneChunks / chunks.length) * 68),
-      text: chunks.length > 1 ? `🫒 تم تنظيم جزء ${doneChunks}/${chunks.length}…` : `🫒 تم استخراج وتنسيق الزتونة…`
-    });
-    return parsed;
-  }));
+  };
 
-  const chunkResults = settledChunks.map(r => {
-    if (r.status === "fulfilled") return r.value;
-    lastChunkErr = r.reason;
-    console.warn("[MIA ZT chunk failed]", r.reason?.message || r.reason);
-    return null;
-  });
-  if (chunkResults.every(r => !r) && lastChunkErr) throw lastChunkErr;
+  let doneCount = 0;
+  const [resA, resB] = await Promise.allSettled([
+    runWithRetry(() => callJson(buildItemsAndTricksPrompt(activeSlides, from, to, title), 6800), "items_tricks")
+      .then(v => { doneCount++; onProgress({ pct: doneCount === 1 ? 58 : 92, text: doneCount === 1 ? "تم تجهيز شفرات الأسئلة والتريكات…" : "اكتمل بناء الزتونة!" }); return v; }),
+    runWithRetry(() => callJson(buildSortingSetsPrompt(activeSlides, from, to, title), 4800), "sets")
+      .then(v => { doneCount++; onProgress({ pct: doneCount === 1 ? 58 : 92, text: doneCount === 1 ? "تم تجهيز لعبة افصل المتشابهات…" : "اكتمل بناء الزتونة!" }); return v; })
+  ]);
 
-  const seenFingerprints = new Set();
-  const mergedSections = [];
-  const flatNodes = [];
-  const mergedContrasts = [];
-  const seenContrasts = new Set();
-  const summaries = [];
-  let globalNum = 0;
+  const dataA = resA.status === "fulfilled" ? resA.value : null;
+  const dataB = resB.status === "fulfilled" ? resB.value : null;
 
-  for (let cIdx = 0; cIdx < chunkResults.length; cIdx++) {
-    const parsed = chunkResults[cIdx] || {};
-    const chSlides = chunks[cIdx];
-    if (parsed.thread_summary_ar) {
-      const cleanSum = String(parsed.thread_summary_ar).trim();
-      if (cleanSum) summaries.push(cleanSum);
-    }
-
-    const rawSecs = Array.isArray(parsed.sections) && parsed.sections.length
-      ? parsed.sections
-      : (Array.isArray(parsed.nodes) ? [{ section_title: "زتونة المحاضرة المتسلسلة", nodes: parsed.nodes }] : []);
-
-    for (const rs of rawSecs) {
-      const secTitle = stripZtMarkers(rs?.section_title || `محطة ${mergedSections.length + 1}`);
-      const cleanSecNodes = [];
-      for (const rn of (Array.isArray(rs?.nodes) ? rs.nodes : [])) {
-        const stmt = String(rn?.statement_ar || "").trim();
-        if (stmt.length < 14) continue;
-        const fp = stripZtMarkers(stmt).replace(/[،.,:;!؟\s]+/g, "").toLowerCase().slice(0, 80);
-        if (seenFingerprints.has(fp)) continue;
-        seenFingerprints.add(fp);
-
-        const validRole = ZT_ROLE_META[rn?.role] ? rn.role : "def";
-        const slArr = Array.isArray(rn?.slides) && rn.slides.length
-          ? rn.slides.map(Number).filter(n => n >= from && n <= to)
-          : [chSlides[0]?.n || from];
-
-        globalNum++;
-        const nodeObj = {
-          num: globalNum,
-          role: validRole,
-          slides: [...new Set(slArr)],
-          statement_ar: stmt,
-          cause_effect: String(rn?.cause_effect || "").trim(),
-          exam_tip: String(rn?.exam_tip || "").trim()
-        };
-        cleanSecNodes.push(nodeObj);
-        flatNodes.push(nodeObj);
-      }
-      if (cleanSecNodes.length) {
-        mergedSections.push({ section_title: secTitle, nodes: cleanSecNodes });
-      }
-    }
-
-    for (const rc of (Array.isArray(parsed.contrasts) ? parsed.contrasts : [])) {
-      const a = stripZtMarkers(rc?.item_a);
-      const b = stripZtMarkers(rc?.item_b);
-      if (!a || !b) continue;
-      const cKey = `${a.toLowerCase()}|${b.toLowerCase()}`;
-      if (seenContrasts.has(cKey)) continue;
-      seenContrasts.add(cKey);
-      mergedContrasts.push({
-        item_a: a,
-        item_b: b,
-        key_diff_ar: String(rc.key_diff_ar || "").trim(),
-        exam_clue_ar: String(rc.exam_clue_ar || "").trim()
-      });
-    }
+  if (!dataA && !dataB) {
+    throw (resA.reason || resB.reason || new Error("تعذّر توليد الزتونة — جرّب مرة أخرى."));
   }
 
-  if (!flatNodes.length) throw new Error("لم يتم استخراج جمل الزتونة — جرّب مرة تانية.");
+  const items = sanitizeItems(dataA?.items, from, to);
+  const tricks = sanitizeTricks(dataA?.tricks, from, to);
+  const sets = sanitizeSets(dataB?.sets);
+
+  if (!items.length && !tricks.length && !sets.length) {
+    throw new Error("لم يتم استخراج محتوى الزتونة — جرّب مرة تانية.");
+  }
 
   return {
+    schemaVersion: 2,
     title: title || "محاضرة طبية",
     from,
     to,
     createdAt: Date.now(),
-    threadSummary: summaries.join(" "),
-    sections: mergedSections,
-    nodes: flatNodes,
-    contrasts: mergedContrasts
+    threadSummary: String(dataA?.summary || "").trim(),
+    items,
+    tricks,
+    sets
   };
 }
