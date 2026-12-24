@@ -93,8 +93,10 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: { message: "Server missing OPENROUTER_API_KEY / GOOGLE_API_KEY secrets." } });
   }
 
-  const url = new URL(req.url || "/api", "https://mia-study.vercel.app");
-  const path = url.pathname.replace(/^\/api(\/v1)?/, "") || "/";
+  const url = new URL(req.url || "/api", "https://mia-study-hub.vercel.app");
+  const qPath = url.searchParams.get("path");
+  const rawPath = qPath ? ("/" + qPath.replace(/^\/+/, "")) : url.pathname;
+  const path = rawPath.replace(/^\/api(\/v1)?/, "").replace(/^\/v1(?=\/|$)/, "") || "/";
 
   if (req.method === "GET" && (path === "/models" || path === "/auth/key")) {
     res.setHeader("Cache-Control", path === "/auth/key" ? "no-store" : "public, max-age=300");
