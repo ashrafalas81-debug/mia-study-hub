@@ -1048,6 +1048,7 @@
   import { initZatounaTool } from "./src/tools/zatouna/view.js";
   import { initTestMeTool } from "./src/tools/test-me/view.js";
   import { initAskMeTool } from "./src/tools/ask-me/view.js";
+  import { initWordLookup } from "./src/core/word-lookup.js";
 
   if (window.pdfjsLib) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -1912,6 +1913,7 @@
 
   // ==================== 13. WIRE ALL 5 STANDALONE TOOL MODULES (src/tools/*) ====================
   askMeTool = initAskMeTool({ getSettings, leaveAll, showView });
+  initWordLookup({ getPicked: () => appState.picked, openInlineAsk: opts => askMeTool.openInlineAskDrawer(opts) });
   testMeTool = initTestMeTool({ getSettings });
   translateMeTool = initTranslateMeTool({
     getSettings,
