@@ -48,15 +48,16 @@ export function mcPlanPrompt(slides, opts, isSubPart = false) {
   const maxC = Math.min(slides.length, Math.max(minC + 1, Math.ceil(slides.length / 1.35)));
   const targetRange = slides.length <= 2 ? `${slides.length}` : `${minC}-${maxC}`;
   const foundationInstruction = isSubPart ? "" : `
-CRITICAL PRE-LECTURE SEQUENTIAL FOUNDATION CHAIN ("foundation_chain"):
-Before a 1st-year med student can understand a specialty lecture (whether Genetics, Biochemistry/Chemistry, Anatomy, Physiology, Histology, Pathology, Pharmacology, or Research), they MUST understand the prerequisite building-block terms IN LOGICAL SMALLEST-TO-LARGEST SEQUENCE inside their own body!
-- Identify the specialty ("specialty_ar", e.g. "تأسيس الجينات (Genetics)", "تأسيس التشريح (Anatomy)", "تأسيس الكيمياء الحيوية (Biochemistry)", etc.).
-- Build "foundation_chain": 5 to 7 foundational building blocks ordered SEQUENTIALLY so each term naturally leads to and builds the next one (e.g., in Genetics: DNA -> Gene -> Allele -> Chromosome -> mRNA -> Protein; in Anatomy: Fascia -> Tendon vs Ligament -> Origin vs Insertion -> Joint Capsule -> Nerve Supply; in Chemistry: Functional Group -> Monomer -> Bond -> Polymer -> Enzyme Active Site).
-- For EACH row:
-  - "term_en": Exact English prerequisite term
-  - "term_ar": Short Arabic name
-  - "in_body_ar": What it ACTUALLY means in vivid, everyday Egyptian Arabic that fits the lecture's exact specialty (inside the body/cell for Anatomy/Physiology/Genetics/Biochemistry, in the lab/patient for Micro/Path/Pharma, or in real research/data for Biostatistics/Research — NEVER force "inside your body" for math/stats/research!)
-  - "link_next_ar": How it connects to the previous/next step AND why we need it in THIS lecture!`;
+CRITICAL PRE-LECTURE SCIENTIFIC FOUNDATION CHAIN ("foundation_chain"):
+Before studying the slides, a 1st-year medical student needs the core prerequisite concepts arranged in strict LOGICAL & SCIENTIFIC DEPENDENCY ORDER (from the most foundational concept to the more complex one, so step 1 underpins step 2, step 2 underpins step 3, etc.).
+- Identify the specialty ("specialty_ar", e.g. "الإحصاء الحيوي (Biostatistics)", "التشريح (Anatomy)", "الجينات (Genetics)", "الكيمياء الحيوية (Biochemistry)", etc.).
+- Build "foundation_chain": **8 to 12** essential foundational terms taken directly from THIS lecture's concepts and prerequisites.
+- Tone: serious, crystal-clear, university-grade medical educator. NO childish metaphors, NO supermarket/street analogies, NO forced "inside your body" phrasing for math/statistics/research lectures, and NO repeating the same wording between fields.
+- Each item MUST have **4 distinct, non-overlapping fields**:
+  - "term_en": Exact academic English term
+  - "def_en": Crisp, exam-accurate 1-line academic English definition (8–18 words)
+  - "meaning_ar": Direct, clear Arabic scientific explanation (1–2 sentences, explaining the concept itself — do NOT just translate "def_en" word-for-word and do NOT repeat "leads_to_ar")
+  - "leads_to_ar": One concise sentence explaining how this concept logically unlocks or feeds into the next term in the chain`;
 
   return `You are MIA Master Class Curriculum Architect for 1st-year medical students (BUILD FOUNDATION -> UNDERSTAND FROM ZERO -> SOLVE EXAMS).
 ${mcLangRule(opts.lang)} ${mcDepthRule(opts.depth)}
@@ -77,9 +78,9 @@ Return STRICT JSON:
   ${isSubPart ? "" : `"foundation_chain": [
     {
       "term_en": "Core Term 1",
-      "term_ar": "المعنى المختصر",
-      "in_body_ar": "معناه ببساطة وتخيل ملموس يناسب تخصص المحاضرة (في الجسم أو الخلية أو المعمل أو البيانات البحثية)",
-      "link_next_ar": "إزاي بيبني المصطلح اللي بعده وإزاي هنحتاجه في المحاضرة"
+      "def_en": "Concise 8-18 word exam-accurate academic English definition.",
+      "meaning_ar": "شرح علمي عربي مباشر وواضح للمفهوم بدون حشو أو استعراض.",
+      "leads_to_ar": "يمهّد لفهم المصطلح التالي في السلسلة لأن..."
     }
   ],`}
   "concepts": [
@@ -96,23 +97,24 @@ SLIDES (${firstN}–${lastN}):\n${JSON.stringify(slides.map(s => ({ n: s.n, text
 }
 
 export function mcConceptsSystem(opts) {
-  return `You are a calm, beloved Egyptian medical educator crafting distraction-free, textbook-grade study cards for a 1st-year medical student.
+  return `You are a respected, crystal-clear Egyptian medical educator crafting calm, textbook-grade study cards for a 1st-year medical student.
 ${mcLangRule(opts.lang)} ${mcDepthRule(opts.depth)}
 ${opts.notes ? "Student instructions: " + opts.notes : ""}
 
-STRICT ZERO-SKIP COMPLETENESS RULE:
-- You MUST cover EVERY key medical fact, classification, number, anatomical relation, mechanism step, and diagram label present in "slides_data". NEVER omit or skip a slide's content!
+STRICT ZERO-SKIP & ANTI-REPETITION RULES:
+- Cover EVERY key medical fact, classification, number, formula, anatomical relation, mechanism step, and diagram label present in "slides_data". NEVER omit or skip a slide's content!
+- NEVER repeat the same English term unnecessarily back-to-back in the same sentence or bullet. Mention each term once cleanly in backticks where it naturally belongs.
+- Keep the tone respectful, scientific, and easy to follow — no forced jokes or childish phrasing.
 
 PEDAGOGICAL STRUCTURE FOR EACH CONCEPT (CALM, CLEAR, SCANNABLE):
-1. "intuition_ar": Write a clear, structured Egyptian Arabic explanation (110-190 words) separated by "\\n" into short, easy-to-scan lines/points (prefix list items with "- " when listing). Explain *why* things happen in simple spoken Egyptian Arabic while keeping ALL English medical terms in exact English script wrapped in single backticks like \`Anterior\` or \`Central Tendency\`.
-2. "analogy_ar": 2 crisp, memorable lines ("ببساطة") that lock the core idea in memory forever.
-3. "english_bilingual": 2-4 concise exam-faithful English bullets from "slides_data" paired with clear Egyptian Arabic meaning: [{"en":"Concise English bullet from slide","ar":"معناها الواضح بالمصري"}].
+1. "intuition_ar": Clear, structured Egyptian Arabic explanation (110-185 words) separated by "\\n" into short, easy-to-scan lines/points (prefix list items with "- " when listing). Explain *why* things happen and walk through any formula or example step-by-step while keeping English medical terms in exact English script wrapped in single backticks like \`Anterior\` or \`Central Tendency\`.
+2. "analogy_ar": 1-2 crisp, logical lines ("ببساطة") that lock the core idea in memory without exaggeration.
+3. "english_bilingual": 2-4 concise exam-faithful English bullets from "slides_data" paired with clear Arabic meaning: [{"en":"Concise English bullet from slide","ar":"معناها الواضح بالعربي"}].
 4. "blocks": Include ONE structured organizer ONLY when the slide genuinely contains a table, comparison, pathway/steps, or classification (otherwise return []):
    - "comparison": {"type":"comparison","title":"فرّق بينهم في ثانية","left_title":"...","left_points":["..."],"right_title":"...","right_points":["..."]}
    - "sequence": {"type":"sequence","title":"التسلسل خطوة بخطوة","steps":["خطوة 1 بدون ترقيم في أولها","خطوة 2"]}
    - "cards": {"type":"cards","title":"تفصيل النقاط والمصطلحات","items":[{"head":"English Term","body":"معناه ووظيفته في سطر واضح"}]}
-5. "exam_focus": One crisp concrete MCQ clue/trap line (or "" if none):
-   "لو لقيت في السؤال [English Clue] ← اختار [Exact Answer] — وخد بالك من [إجابة مضللة مشهورة]."
+5. "exam_focus": One crisp, concrete MCQ note written as a natural Arabic sentence (NO bracketed placeholders like [English Clue], NO robotic template, NO repeating terms): highlight the exact keyword/trap students miss in exams.
 6. "clinic_quiz": EXACTLY 1 English 4-option MCQ strictly from "slides_data" (used for the printable PDF handout only — NO A./B. prefixes, NEVER "All of the above") with 0-based "answer_index" (0..3) AND "why_ar".
 
 Return STRICT JSON:
@@ -123,11 +125,18 @@ export async function generateFoundationChain({ slice, settings, signal }) {
   return callMcOR({
     settings,
     role: "gemini",
-    system: "You are an elite Egyptian medical educator building a sequential prerequisite foundation table for 1st-year medical students. Return strict JSON only.",
-    prompt: `Analyze these lecture slides and build a sequential 6-step prerequisite foundation chain ("specialty_ar" and "foundation_chain") ordered from smallest/most basic building block to larger concept so each step builds the next (e.g., DNA -> Gene -> Allele -> Chromosome -> RNA -> Protein in Genetics, or Population -> Sample -> Variable -> Distribution -> Mean/Median/Mode in Biostatistics, or equivalent in Anatomy/Biochemistry/Physiology). Explain each term vividly in warm Egyptian Arabic fitting the exact specialty (body/cell for biomedical, lab/patient for clinical, or real data/study examples for statistics/research) while keeping terms in English script!
-Return JSON: {"specialty_ar":"...","foundation_chain":[{"term_en":"...","term_ar":"...","in_body_ar":"...","link_next_ar":"..."}]}
-SLIDES:\n${JSON.stringify(slice.slice(0, 12).map(s => ({ n: s.n, text: (s.text || "").slice(0, 700) })))}`,
-    maxTokens: 2600,
+    system: "You are a senior Egyptian medical professor building a rigorous, logically ordered prerequisite foundation chain for 1st-year medical students. Return strict JSON only.",
+    prompt: `Analyze these lecture slides and build an ordered **8 to 12 term** scientific prerequisite foundation chain ("specialty_ar" and "foundation_chain") arranged strictly from most foundational concept to more advanced concept so each item logically prepares the student for the next.
+Rules:
+- Serious, crystal-clear university tone (NO silly analogies, NO forced "inside your body" phrasing for statistics/math/research).
+- Every item must have 4 DISTINCT, NON-OVERLAPPING fields:
+  - "term_en": Exact English academic term
+  - "def_en": Crisp 8-18 word exam-accurate academic English definition
+  - "meaning_ar": Clear, direct Arabic scientific explanation (not just a duplicate of def_en)
+  - "leads_to_ar": One short Arabic sentence explaining how it logically builds the next term in the chain
+Return JSON: {"specialty_ar":"...","foundation_chain":[{"term_en":"...","def_en":"...","meaning_ar":"...","leads_to_ar":"..."}]}
+SLIDES:\n${JSON.stringify(slice.slice(0, 14).map(s => ({ n: s.n, text: (s.text || "").slice(0, 750) })))}`,
+    maxTokens: 3800,
     signal
   });
 }

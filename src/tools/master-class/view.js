@@ -4,7 +4,7 @@ import { escapeHtml, bidiHtml } from "../../core/text-bidi.js";
 import { makeSpkBtn } from "../../core/speech.js";
 import { safeTriggerPrint, exportFlowBlocksToDirectPdf } from "../../core/pdf-exporter.js";
 import { store, openJobPdfDoc } from "../../core/storage.js";
-import { requireApiAccess } from "../../core/ai-client.js";
+import { requireApiAccess, PROVIDERS } from "../../core/ai-client.js";
 import { ensureSlidesReadyForTools, getSlideImageUrl } from "../../core/vision-ocr.js";
 import { setStage, mountStudioLoader } from "../../core/studio-ui.js";
 import { appState, createToolAbortController } from "../../state.js";
@@ -27,7 +27,9 @@ const SVG = {
   chevDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
   bolt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
   pdf: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
-  sliders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>`
+  sliders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>`,
+  mic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`,
+  sparkles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>`
 };
 
 function ico(name, cls = "mc-ico") {
@@ -93,8 +95,8 @@ function formatMcProseHtml(raw) {
     if (!t) return "";
     const id = terms.length;
     terms.push(`<bdi class="en-inline" dir="ltr" lang="en" data-speak="${escapeHtml(t)}">${escapeHtml(t)}</bdi>`);
-    return `\uE000MC${id}\uE001`;
-  });
+    return `\uE000MT${id}\uE001`;
+  }).replace(/`/g, "");
   const bolded = tok.replace(/\*\*([^*]+)\*\*/g, (_, inner) => `<strong>${inner}</strong>`);
   const html = bolded.split(/(<strong>|<\/strong>)/g).map(seg => {
     if (seg === "<strong>" || seg === "</strong>") return seg;
@@ -106,7 +108,9 @@ function formatMcProseHtml(raw) {
       return `<bdi dir="ltr" lang="en">${escapeHtml(en)}</bdi>`;
     });
   }).join("");
-  return html.replace(/\uE000MC(\d+)\uE001/g, (_, id) => terms[Number(id)] || "");
+  return html
+    .replace(/\uE000MT(\d+)\uE001/g, (_, id) => terms[Number(id)] || "")
+    .replace(/[\uE000\uE001]/g, "");
 }
 
 function renderMcProseBlocks(rawText) {
@@ -156,6 +160,27 @@ export function initMasterClassTool(ctx) {
   let MC_PDF_JOB_ID = null;
   const SLIDE_IMG_CACHE = new Map();
   let NOTE_SAVE_TIMER = null;
+  let LAST_DIAG_MAP = new Map();
+
+  // Active Voice-to-Notes dictation state (always stopped on card change / close)
+  let noteRec = null;
+  let noteRecActive = false;
+  let noteRecTimer = null;
+  let noteRecStartTs = 0;
+  let noteRecCleanup = null;
+
+  function stopNoteDictation() {
+    noteRecActive = false;
+    if (noteRecTimer) { clearInterval(noteRecTimer); noteRecTimer = null; }
+    if (noteRec) {
+      try { noteRec.onend = null; noteRec.stop(); } catch {}
+      noteRec = null;
+    }
+    if (typeof noteRecCleanup === "function") {
+      try { noteRecCleanup(); } catch {}
+      noteRecCleanup = null;
+    }
+  }
 
   // Reading comfort preferences (persisted in localStorage)
   let mcTheme = safeLS.get(PREF_THEME) || "ivory";
@@ -319,46 +344,60 @@ export function initMasterClassTool(ctx) {
     return store.saveJob(appState.picked.job, true);
   }
 
-  // ==================== FOUNDATION CHAIN TABLE ====================
+  // ==================== SCIENTIFIC SEQUENTIAL FOUNDATION CHAIN ====================
   function renderFoundationChainDom(plan, { withAudio = true, forPdf = false } = {}) {
-    const chain = Array.isArray(plan?.foundation_chain) ? plan.foundation_chain.filter(r => r && (r.term_en || r.in_body_ar)) : [];
+    const chain = Array.isArray(plan?.foundation_chain)
+      ? plan.foundation_chain.filter(r => r && (r.term_en || r.def_en || r.meaning_ar || r.in_body_ar))
+      : [];
     if (!chain.length) return null;
 
-    const specLabel = plan?.specialty_ar || "أساسيات المحاضرة";
+    const specLabel = plan?.specialty_ar || "تأسيس المحاضرة";
     const fmt = s => forPdf ? bidiHtml(cleanPrintText(s)) : formatMcProseHtml(s);
-    const tbody = el("tbody");
+    const list = el("div", { class: "mc-found-list" });
+
     chain.forEach((row, idx) => {
       const stepColorCls = `mc-fstep-${idx % 6}`;
-      const termCell = el("td", { style: "width:24%;" },
-        el("div", { style: "display:flex;align-items:center;gap:4px;flex-wrap:wrap;" },
-          el("span", { class: `mc-fstep-badge ${stepColorCls}`, text: String(idx + 1) }),
-          el("span", { class: "mc-fterm-en", text: row.term_en || "" }),
-          withAudio && row.term_en ? makeSpkBtn(row.term_en, "اسمع النطق") : null
-        ),
-        row.term_ar ? el("span", { class: "mc-fterm-ar", html: fmt(row.term_ar) }) : null
+      const defEn = String(row.def_en || "").trim();
+      const meaningAr = String(row.meaning_ar || row.in_body_ar || row.term_ar || "").trim();
+      const legacySubAr = row.meaning_ar ? "" : String(row.term_ar || "").trim();
+      const leadsToAr = String(row.leads_to_ar || row.link_next_ar || "").trim();
+
+      const headLeft = el("div", { class: "mc-fcard-term-wrap" },
+        el("span", { class: `mc-fstep-badge ${stepColorCls}`, text: String(idx + 1) }),
+        el("span", { class: "mc-fterm-en", dir: "ltr", text: row.term_en || "" })
       );
-      tbody.append(el("tr", {},
-        termCell,
-        el("td", { style: "width:42%;", html: fmt(row.in_body_ar || "") }),
-        el("td", { class: "mc-flink-cell", style: "width:34%;", html: fmt(row.link_next_ar || "") })
-      ));
+      const head = el("div", { class: "mc-fcard-head" },
+        headLeft,
+        withAudio && row.term_en ? makeSpkBtn(row.term_en, "اسمع النطق") : null
+      );
+
+      const cardKids = [head];
+      if (legacySubAr && legacySubAr !== meaningAr) {
+        cardKids.push(el("div", { class: "mc-fterm-ar", html: fmt(legacySubAr) }));
+      }
+      if (defEn) {
+        cardKids.push(el("div", { class: "mc-fcard-def-en", dir: "ltr", text: defEn }));
+      }
+      if (meaningAr) {
+        cardKids.push(el("div", { class: "mc-fcard-ar", html: fmt(meaningAr) }));
+      }
+      if (leadsToAr) {
+        cardKids.push(el("div", { class: "mc-fcard-link" },
+          el("span", { class: "mc-fcard-arrow", text: "←" }),
+          el("span", { html: fmt(leadsToAr) })
+        ));
+      }
+
+      list.append(el("div", { class: "mc-fcard" }, ...cardKids));
     });
 
     return el("div", { class: "mc-found-wrap" },
       el("div", { class: "mc-found-banner" },
-        el("h3", { text: "سلّم التأسيس المتسلسل" }),
-        el("span", { text: specLabel })
+        el("h3", { text: "سلّم التأسيس العلمي المتسلسل" }),
+        el("span", { text: specLabel }),
+        el("p", { class: "mc-found-sub", text: `${chain.length} مصطلحات مرتّبة بالتسلسل المنطقي من الأساس إلى الأعمق` })
       ),
-      el("div", { style: "overflow-x:auto;" },
-        el("table", { class: "mc-found-tbl" },
-          el("thead", {}, el("tr", {},
-            el("th", { text: "المصطلح" }),
-            el("th", { text: "معناه ببساطة" }),
-            el("th", { text: "علاقته بالمحاضرة" })
-          )),
-          tbody
-        )
-      )
+      list
     );
   }
 
@@ -595,6 +634,7 @@ export function initMasterClassTool(ctx) {
 
   // ==================== FULLSCREEN CALM READER CONTROLS ====================
   function closeMcDeck() {
+    stopNoteDictation();
     clearTimeout(NOTE_SAVE_TIMER);
     MC_ACTIVE_GROUP = -1;
     deckOverlay.hidden = true;
@@ -606,6 +646,7 @@ export function initMasterClassTool(ctx) {
   }
 
   function openFoundationReader(data) {
+    stopNoteDictation();
     MC_ACTIVE_GROUP = -2;
     applyReaderPrefs();
     document.body.classList.add("mc-in-fs-deck");
@@ -676,6 +717,7 @@ export function initMasterClassTool(ctx) {
 
   function openGroupReader(groupIdx, cardPos = 0) {
     if (!CURRENT_MC_DATA || !MC_GROUPS[groupIdx]) return;
+    stopNoteDictation();
     MC_ACTIVE_GROUP = groupIdx;
     const grp = MC_GROUPS[groupIdx];
     MC_DECK_POS = Math.max(0, Math.min(grp.items.length - 1, cardPos));
@@ -798,7 +840,7 @@ export function initMasterClassTool(ctx) {
     if (enPts.length) {
       textCol.append(el("div", { class: "slide-en-box", dir: "ltr" },
         el("span", { class: "slide-en-label", text: "Slide Core Points" }),
-        el("ul", {}, ...enPts.slice(0, 4).map(pt => el("li", { html: formatMcProseHtml(pt) })))
+        el("ul", {}, ...enPts.slice(0, 4).map(pt => el("li", { text: cleanDisplayText(pt) })))
       ));
     }
 
@@ -823,23 +865,24 @@ export function initMasterClassTool(ctx) {
     }
     if (c.exam_focus) {
       textCol.append(el("div", { class: "mc-exam-line" },
-        ico("bolt", "mc-ico sm"),
-        el("div", { html: `<b>مفتاح الامتحان:</b> ${formatMcProseHtml(c.exam_focus)}` })
+        el("span", { class: "mc-exam-pill" }, ico("bolt", "mc-ico sm"), el("span", { text: "نقطة امتحان" })),
+        el("div", { class: "mc-exam-body", html: formatMcProseHtml(c.exam_focus) })
       ));
     }
 
     layout.append(slideSlot, textCol);
     ccard.append(layout);
 
-    // Collapsible Student Notes Drawer (auto-saves to IndexedDB!)
+    // Collapsible Student Notes Drawer (Voice Dictation + Optional Polish + Auto-save to IndexedDB + Included in PDF!)
     const noteStatus = el("span", { class: "mc-note-status", text: existingNote.trim() ? "محفوظة ✓" : "" });
     const noteArea = el("textarea", {
       class: "mc-note-area",
       rows: "3",
-      placeholder: "اكتب ملاحظتك أو كلام الدكتور على الفكرة دي… (بتتحفظ تلقائياً)"
+      placeholder: "سجّل بصوتك أو اكتب اللي فهمته من السلايد ده أو كلام الدكتور… (بتتحفظ تلقائياً وتنزل معاك في الـ PDF)"
     });
     noteArea.value = existingNote;
-    noteArea.addEventListener("input", () => {
+
+    const saveCurrentNote = () => {
       noteStatus.textContent = "جاري الحفظ…";
       clearTimeout(NOTE_SAVE_TIMER);
       NOTE_SAVE_TIMER = setTimeout(async () => {
@@ -847,11 +890,146 @@ export function initMasterClassTool(ctx) {
         CURRENT_MC_DATA.studentNotes[cid] = noteArea.value;
         await persistBook(CURRENT_MC_DATA);
         noteBtn.classList.toggle("has-note", Boolean(noteArea.value.trim()));
-        noteStatus.textContent = noteArea.value.trim() ? "تم الحفظ ✓" : "";
-      }, 450);
-    });
+        noteStatus.textContent = noteArea.value.trim() ? "محفوظة ✓" : "";
+      }, 420);
+    };
+    noteArea.addEventListener("input", saveCurrentNote);
+
+    const micLabel = el("span", { text: "سجّل فهمك بصوتك" });
+    const micTimerEl = el("span", { class: "mc-note-timer", hidden: true, text: "00:00" });
+    const micBtn = el("button", { type: "button", class: "mc-note-mic-btn" },
+      el("span", { class: "mc-note-dot", "aria-hidden": "true" }),
+      ico("mic", "mc-ico sm"),
+      micLabel,
+      micTimerEl
+    );
+
+    const updateMicTimer = () => {
+      if (!noteRecActive) return;
+      const sec = Math.max(0, Math.floor((Date.now() - noteRecStartTs) / 1000));
+      micTimerEl.textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+    };
+
+    micBtn.onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        toast("متصفحك لا يدعم الإملاء الصوتي — جرّب Chrome أو Edge أو Safari", "warn");
+        return;
+      }
+      if (noteRecActive) {
+        stopNoteDictation();
+        saveCurrentNote();
+        toast("تم إيقاف التسجيل وحفظ ملاحظتك");
+        return;
+      }
+      stopNoteDictation();
+      let accum = noteArea.value.trim() ? noteArea.value.trim() + "\n" : "";
+      noteRecActive = true;
+      noteRecStartTs = Date.now();
+      micBtn.classList.add("recording");
+      micLabel.textContent = "إيقاف التسجيل";
+      micTimerEl.hidden = false;
+      updateMicTimer();
+      noteRecTimer = setInterval(updateMicTimer, 500);
+      noteRecCleanup = () => {
+        micBtn.classList.remove("recording");
+        micLabel.textContent = "سجّل فهمك بصوتك";
+        micTimerEl.hidden = true;
+      };
+
+      const spawn = () => {
+        if (!noteRecActive) return;
+        const rec = new SR();
+        noteRec = rec;
+        rec.lang = "ar-EG";
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        let sessionFinals = "";
+        rec.onresult = e => {
+          if (!noteRecActive) return;
+          let finals = "", interim = "";
+          for (let i = 0; i < e.results.length; i++) {
+            const piece = e.results[i][0]?.transcript || "";
+            if (e.results[i].isFinal) finals += piece + " ";
+            else interim += piece;
+          }
+          sessionFinals = finals;
+          noteArea.value = (accum + sessionFinals + interim).replace(/[ \t]+/g, " ").trimStart();
+          noteArea.scrollTop = noteArea.scrollHeight;
+          saveCurrentNote();
+        };
+        rec.onerror = ev => {
+          if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+            stopNoteDictation();
+            toast("يرجى السماح بصلاحية الميكروفون من المتصفح", "warn");
+          }
+        };
+        rec.onend = () => {
+          if (!noteRecActive) return;
+          if (sessionFinals.trim()) {
+            accum = (accum + sessionFinals).replace(/[ \t]+/g, " ").trim() + " ";
+            sessionFinals = "";
+          }
+          setTimeout(() => {
+            if (noteRecActive) {
+              try { spawn(); } catch { stopNoteDictation(); }
+            }
+          }, 120);
+        };
+        try { rec.start(); } catch { stopNoteDictation(); }
+      };
+      spawn();
+    };
+
+    const polishBtn = el("button", { type: "button", class: "mc-note-polish-btn" },
+      ico("sparkles", "mc-ico sm"),
+      el("span", { text: "رتّب ملاحظتي" })
+    );
+    polishBtn.onclick = async () => {
+      const raw = noteArea.value.trim();
+      if (raw.length < 10) {
+        toast("سجّل أو اكتب جملة قصيرة الأول علشان نرتّبها", "warn");
+        return;
+      }
+      if (!requireApiAccess()) return;
+      stopNoteDictation();
+      polishBtn.disabled = true;
+      const origLbl = polishBtn.querySelector("span:last-child");
+      if (origLbl) origLbl.textContent = "جاري الترتيب…";
+      try {
+        const res = await PROVIDERS.openrouter.generate({
+          model: "google/gemini-3.5-flash-lite",
+          fallbacks: ["google/gemini-3.5-flash-lite", "google/gemini-3.8-flash"],
+          costCat: "ask",
+          system: "أنت مساعد مذاكرة لطلاب الطب. مهمتك فقط تنظيم وصياغة ملاحظة الطالب الصوتية في نقاط عربية واضحة ومختصرة جداً بدون حذف أي فكرة أو إضافة كلام من عندك. حافظ على المصطلحات الإنجليزية كما هي. أعد النقاط مباشرة بدون مقدمات.",
+          text: `ملاحظة الطالب:\n${raw}`,
+          maxTokens: 350,
+          temperature: 0.2,
+          reasoningEffort: "none",
+          timeoutMs: 14000
+        });
+        const organized = String(res.text || "").trim();
+        if (organized) {
+          noteArea.value = organized;
+          CURRENT_MC_DATA.studentNotes ||= {};
+          CURRENT_MC_DATA.studentNotes[cid] = organized;
+          await persistBook(CURRENT_MC_DATA);
+          noteBtn.classList.add("has-note");
+          noteStatus.textContent = "محفوظة ✓";
+          toast("تم ترتيب ملاحظتك وحفظها");
+        }
+      } catch (e) {
+        toast("تعذّر ترتيب الملاحظة الآن: " + (e.message || ""), "warn");
+      } finally {
+        polishBtn.disabled = false;
+        if (origLbl) origLbl.textContent = "رتّب ملاحظتي";
+      }
+    };
+
     const noteDrawer = el("div", { class: "mc-note-drawer", hidden: true },
-      el("div", { class: "mc-note-hdr" }, el("b", { text: "ملاحظاتي على الفكرة دي" }), noteStatus),
+      el("div", { class: "mc-note-hdr" }, el("b", { text: "ملاحظاتي وفهمي للسلايد" }), noteStatus),
+      el("div", { class: "mc-note-tools" }, micBtn, polishBtn),
       noteArea
     );
     ccard.append(noteDrawer);
@@ -1020,7 +1198,16 @@ export function initMasterClassTool(ctx) {
         if (bDom) flowDoc.append(bDom);
       }
       if (c.exam_focus) {
-        flowDoc.append(el("div", { class: "mc-exam-box", html: `<span class="mc-exam-tag">مفتاح حل السؤال</span>${fmt(c.exam_focus)}` }));
+        flowDoc.append(el("div", { class: "mc-exam-box", html: `<span class="mc-exam-tag">نقطة امتحان</span>${fmt(c.exam_focus)}` }));
+      }
+      const cid = c.concept_id || `c_${cIdx}`;
+      const studentNote = String(data.studentNotes?.[cid] || "").trim();
+      if (studentNote) {
+        const noteLines = studentNote.split(/\r?\n+/).map(l => l.trim()).filter(Boolean);
+        flowDoc.append(el("div", { class: "mc-pdf-student-note" },
+          el("div", { class: "mc-pdf-note-hdr", text: "ملاحظتي وفهمي الخاص" }),
+          el("div", { class: "mc-pdf-note-body" }, ...noteLines.map(ln => el("p", { html: fmt(ln) })))
+        ));
       }
     });
 
@@ -1069,6 +1256,17 @@ export function initMasterClassTool(ctx) {
     return map;
   }
 
+  async function syncMcPrintBook() {
+    if (!CURRENT_MC_DATA) return;
+    const flowDoc = await renderMcBook(CURRENT_MC_DATA, LAST_DIAG_MAP);
+    const printBook = $("#mc-print-book");
+    printBook.innerHTML = "";
+    printBook.append(flowDoc.cloneNode(true));
+    const stage = $("#mc-preview-stage");
+    stage.innerHTML = "";
+    stage.append(flowDoc);
+  }
+
   async function displayMasterClassBook(bookData) {
     CURRENT_MC_DATA = bookData;
     setStage("#view-mc", "studio");
@@ -1082,14 +1280,8 @@ export function initMasterClassTool(ctx) {
     renderGroupsList(bookData);
 
     const allRefs = (bookData.concepts || []).flatMap(c => c.source_slides || []);
-    const diagMap = await buildDiagramUrlMapForSlides(allRefs);
-    const flowDoc = await renderMcBook(bookData, diagMap);
-    const printBook = $("#mc-print-book");
-    printBook.innerHTML = "";
-    printBook.append(flowDoc.cloneNode(true));
-    const stage = $("#mc-preview-stage");
-    stage.innerHTML = "";
-    stage.append(flowDoc);
+    LAST_DIAG_MAP = await buildDiagramUrlMapForSlides(allRefs);
+    await syncMcPrintBook();
 
     $("#mc-preview-title").textContent = `ملزمة الـ PDF · سلايد ${bookData.from}–${bookData.to}`;
     $("#mc-download").disabled = false;
@@ -1097,7 +1289,8 @@ export function initMasterClassTool(ctx) {
     switchMcDisplayMode("interactive");
   }
 
-  function triggerMcPrintPdf() {
+  async function triggerMcPrintPdf() {
+    await syncMcPrintBook();
     safeTriggerPrint({
       bodyClass: "printing-mc",
       styleId: "mc-portrait-page",
@@ -1107,7 +1300,8 @@ export function initMasterClassTool(ctx) {
     });
   }
 
-  function triggerMcDirectPdf() {
+  async function triggerMcDirectPdf() {
+    await syncMcPrintBook();
     exportFlowBlocksToDirectPdf({
       blocksSourceEl: $("#mc-print-book .mc-flow-doc") || $("#mc-print-book"),
       footerBrand: `MIA Study · Master Class (${appState.range.from}–${appState.range.to})`,

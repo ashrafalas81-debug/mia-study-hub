@@ -910,58 +910,64 @@
     }
 
     /* ==================== GLOBAL TAP-TO-TRANSLATE POPOVER & SELECTION BAR ==================== */
-    bdi.en-inline, bdi[lang="en"] {
+    bdi.en-inline {
       cursor: pointer;
-      border-bottom: 1px dashed rgba(2, 132, 199, 0.45);
-      border-radius: 4px;
-      padding: 0 2px;
+      border-bottom: 1px dotted rgba(2, 132, 199, 0.38);
+      border-radius: 3px;
+      padding: 0 1px;
       transition: background-color .14s ease, color .14s ease;
     }
-    bdi.en-inline:hover, bdi[lang="en"]:hover {
+    bdi.en-inline:hover {
       background: #E0F2FE;
       color: #0369A1;
     }
     .term-popover {
       position: fixed; z-index: 260;
-      background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 14px;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
-      overflow: hidden; direction: rtl;
+      width: auto; min-width: 170px; max-width: min(290px, calc(100vw - 24px));
+      background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px;
+      padding: 8px 11px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.15), 0 2px 6px rgba(15, 23, 42, 0.05);
+      direction: rtl;
       font-family: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
     }
-    .tp-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 11px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0;
+    .tp-top {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
     }
-    .tp-term {
-      font-family: "Inter", system-ui, sans-serif; font-size: 13.5px; font-weight: 700;
-      color: #0F172A; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .tp-direct {
+      font-size: 14.5px; font-weight: 700; color: #0F172A; line-height: 1.4;
+      flex: 1; min-width: 0;
     }
-    .tp-head-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .tp-head-btns { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
     .tp-ic-btn {
-      width: 28px; height: 28px; border-radius: 8px; border: 1px solid #E2E8F0;
-      background: #FFFFFF; color: #334155; display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 7px; border: 1px solid #E2E8F0;
+      background: #F8FAFC; color: #475569; display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer; padding: 0;
     }
     .tp-ic-btn:hover { background: #E0F2FE; border-color: #7DD3FC; color: #0369A1; }
-    .tp-ico { display: inline-flex; width: 15px; height: 15px; flex-shrink: 0; }
+    .tp-ico { display: inline-flex; width: 13px; height: 13px; flex-shrink: 0; }
     .tp-ico svg { width: 100%; height: 100%; display: block; }
-    .tp-body { padding: 10px 13px; color: #0F172A; }
-    .tp-direct { font-size: 15.5px; font-weight: 700; color: #0369A1; line-height: 1.45; }
-    .tp-note { margin-top: 4px; font-size: 13px; color: #475569; line-height: 1.55; }
-    .tp-loading { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748B; }
+    .tp-note { margin-top: 3px; font-size: 12.5px; color: #475569; line-height: 1.48; }
+    .tp-loading { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #64748B; }
     .tp-spin {
-      width: 14px; height: 14px; border-radius: 50%;
+      width: 13px; height: 13px; border-radius: 50%;
       border: 2px solid #CBD5E1; border-top-color: #0284C7;
       animation: slSpin .7s linear infinite; flex-shrink: 0;
     }
-    .tp-err { font-size: 12.8px; color: #B91C1C; }
-    .tp-foot { padding: 0 11px 10px; }
-    .tp-ask-btn {
-      width: 100%; min-height: 34px; border-radius: 10px; border: 1px solid #BAE6FD;
-      background: #F0F9FF; color: #0369A1; font-size: 12.5px; font-weight: 700;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    .tp-err { font-size: 12.2px; color: #B91C1C; line-height: 1.45; }
+    .tp-meta {
+      margin-top: 5px; padding-top: 4px; border-top: 1px solid #F1F5F9;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .tp-ask-btn:hover { background: #0284C7; color: #FFFFFF; border-color: #0284C7; }
+    .tp-term {
+      font-family: "Inter", system-ui, sans-serif; font-size: 11px; font-weight: 600;
+      color: #64748B; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      direction: ltr;
+    }
+    .tp-more-link {
+      border: 0; background: none; padding: 0; color: #0284C7;
+      font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .tp-more-link:hover { text-decoration: underline; }
 
     .sel-float-bar {
       position: fixed; z-index: 265;

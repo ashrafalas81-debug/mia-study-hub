@@ -1,16 +1,15 @@
 // ==================== CORE: GLOBAL INSTANT TAP-TO-TRANSLATE & SELECTION POPOVER ====================
 import { el } from "./dom-utils.js";
-import { escapeHtml } from "./text-bidi.js";
 import { speakEn } from "./speech.js";
 import { store } from "./storage.js";
 import { PROVIDERS, parseJsonLoose, hasApiAccess } from "./ai-client.js";
 
-const CACHE_KEY = "term_trans_v1";
-const MAX_CACHE = 300;
+const CACHE_KEY = "term_trans_v2";
+const MAX_CACHE = 320;
 
 const ICONS = {
   vol: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
-  x: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  x: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
   msg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
   tr: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`
 };
@@ -27,28 +26,51 @@ function findInLectureVocab(picked, cleanTerm) {
   const target = normKey(cleanTerm);
   if (!target || !picked) return null;
 
+  // 1. Job glossary/vocab
   const jobVocab = picked.job?.vocab;
   if (Array.isArray(jobVocab)) {
     for (const v of jobVocab) {
       const en = normKey(v?.en || v?.term || "");
       if (en && en === target && (v?.ar || v?.meaning)) {
-        return { meaning: String(v.ar || v.meaning).trim(), note: String(v.note || v.hint || "").trim() };
+        return { meaning: String(v.ar || v.meaning).trim(), note: String(v.note || v.hint || "").trim().slice(0, 120) };
       }
     }
   }
 
+  // 2. Master Class Foundation Chain (supports new 4-field & legacy schemas)
   const mcFound = picked.job?.mcData?.plan?.foundation_chain;
   if (Array.isArray(mcFound)) {
     for (const r of mcFound) {
-      if (normKey(r?.term_en) === target && (r?.term_ar || r?.in_body_ar)) {
+      if (normKey(r?.term_en) === target && (r?.meaning_ar || r?.term_ar || r?.in_body_ar)) {
+        const direct = String(r.term_ar || r.meaning_ar || "").trim();
+        const noteSrc = String(r.meaning_ar || r.in_body_ar || r.def_en || "").trim();
         return {
-          meaning: String(r.term_ar || "").trim() || cleanTerm,
-          note: String(r.in_body_ar || "").trim().slice(0, 90)
+          meaning: direct.length > 48 ? direct.split(/[،.:؛]/)[0].trim().slice(0, 48) : direct,
+          note: noteSrc && noteSrc !== direct ? noteSrc.slice(0, 110) : ""
         };
       }
     }
   }
 
+  // 3. Master Class concepts bilingual pairs (exact match)
+  const mcConcepts = picked.job?.mcData?.concepts;
+  if (Array.isArray(mcConcepts)) {
+    for (const c of mcConcepts) {
+      const pairs = Array.isArray(c?.english_bilingual) ? c.english_bilingual : [];
+      for (const p of pairs) {
+        const en = normKey(p?.en || "");
+        if (en && en === target && p?.ar) {
+          const ar = String(p.ar).trim();
+          return {
+            meaning: ar.length > 52 ? ar.split(/[،.:؛]/)[0].trim().slice(0, 52) : ar,
+            note: ar.length > 52 ? ar.slice(0, 115) : ""
+          };
+        }
+      }
+    }
+  }
+
+  // 4. Per-slide vocab / glossary
   const slides = picked.slides || [];
   for (const sl of slides) {
     const terms = sl?.terms || sl?.glossary || sl?.vocab || [];
@@ -56,11 +78,50 @@ function findInLectureVocab(picked, cleanTerm) {
     for (const t of terms) {
       const en = normKey(t?.en || t?.term || "");
       if (en && en === target && (t?.ar || t?.meaning)) {
-        return { meaning: String(t.ar || t.meaning).trim(), note: String(t.note || "").trim() };
+        return { meaning: String(t.ar || t.meaning).trim(), note: String(t.note || "").trim().slice(0, 120) };
       }
     }
   }
   return null;
+}
+
+function getWordAtClickPoint(e) {
+  let node = null, offset = 0;
+  if (document.caretRangeFromPoint) {
+    const r = document.caretRangeFromPoint(e.clientX, e.clientY);
+    if (!r) return null;
+    node = r.startContainer;
+    offset = r.startOffset;
+  } else if (document.caretPositionFromPoint) {
+    const p = document.caretPositionFromPoint(e.clientX, e.clientY);
+    if (!p) return null;
+    node = p.offsetNode;
+    offset = p.offset;
+  } else {
+    return null;
+  }
+  if (!node || node.nodeType !== 3) return null;
+  const txt = node.textContent || "";
+  if (!txt || offset < 0 || offset > txt.length) return null;
+
+  let start = offset, end = offset;
+  const isWordChar = ch => /[A-Za-z0-9'\-]/.test(ch);
+  if (start > 0 && !isWordChar(txt[start]) && isWordChar(txt[start - 1])) start--;
+  while (start > 0 && isWordChar(txt[start - 1])) start--;
+  while (end < txt.length && isWordChar(txt[end])) end++;
+  const word = txt.slice(start, end).replace(/^['\-]+|['\-]+$/g, "");
+  if (word.length < 2 || !/[A-Za-z]{2}/.test(word)) return null;
+
+  try {
+    const range = document.createRange();
+    range.setStart(node, start);
+    range.setEnd(node, end);
+    const rect = range.getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) return null;
+    return { word, rect };
+  } catch {
+    return null;
+  }
 }
 
 function extractContextMeta(targetEl, picked) {
@@ -68,7 +129,7 @@ function extractContextMeta(targetEl, picked) {
   const slideNum = Number(slideHost?.dataset?.slide || 0) || 1;
   const lecTitle = picked?.title || picked?.job?.title || "";
   const container = targetEl?.closest?.(".ccard, .tm-reader-card, .zt-node, .q, .ask-bubble-bot, .mc-lesson-card, article, section") || null;
-  const snippet = (container?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  const snippet = (container?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 220);
   return { slideNum, lecTitle, snippet };
 }
 
@@ -113,23 +174,24 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
     if (selBarEl) { selBarEl.remove(); selBarEl = null; }
   }
 
-  function positionNear(node, anchorRect, widthPx, estHeight = 148, preferAbove = true) {
+  function positionNear(node, anchorRect, widthPx, estHeight = 86, preferAbove = true) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const w = Math.min(widthPx, vw - 24);
-    node.style.width = `${w}px`;
+    node.style.maxWidth = `${w}px`;
+    const actualW = Math.min(w, node.offsetWidth || w);
 
-    let left = anchorRect ? (anchorRect.left + anchorRect.width / 2 - w / 2) : (vw - w) / 2;
-    left = Math.max(12, Math.min(vw - w - 12, left));
+    let left = anchorRect ? (anchorRect.left + anchorRect.width / 2 - actualW / 2) : (vw - actualW) / 2;
+    left = Math.max(12, Math.min(vw - actualW - 12, left));
 
     let top;
     if (anchorRect) {
-      if (preferAbove && anchorRect.top - estHeight - 10 >= 12) {
-        top = anchorRect.top - estHeight - 10;
-      } else if (anchorRect.bottom + estHeight + 10 <= vh - 12) {
-        top = anchorRect.bottom + 10;
+      if (preferAbove && anchorRect.top - estHeight - 8 >= 10) {
+        top = anchorRect.top - estHeight - 8;
+      } else if (anchorRect.bottom + estHeight + 8 <= vh - 10) {
+        top = anchorRect.bottom + 8;
       } else {
-        top = Math.max(12, Math.min(vh - estHeight - 12, anchorRect.top - estHeight - 10));
+        top = Math.max(10, Math.min(vh - estHeight - 10, anchorRect.top - estHeight - 8));
       }
     } else {
       top = Math.max(16, Math.round(vh * 0.22));
@@ -142,7 +204,7 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
   async function showTermPopover(rawText, ctxMeta, anchorRect) {
     closeSelBar();
     closePopover();
-    const clean = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    const clean = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 180);
     if (!clean || !/[A-Za-z]/.test(clean)) return;
 
     await ensureCacheLoaded();
@@ -150,16 +212,16 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
     const cacheKey = `${normKey(clean)}::${normKey(ctxMeta?.lecTitle || "")}`;
     const myToken = ++activeLookupToken;
 
-    const headTitle = el("b", { class: "tp-term", dir: "ltr", text: clean.length > 44 ? clean.slice(0, 44) + "…" : clean });
-    const bodyEl = el("div", { class: "tp-body" },
+    const directEl = el("div", { class: "tp-direct" },
       el("div", { class: "tp-loading" },
         el("span", { class: "tp-spin" }),
-        el("span", { text: "جاري الترجمة…" })
+        el("span", { text: "ترجمة…" })
       )
     );
+    const noteEl = el("div", { class: "tp-note", hidden: true });
 
-    const headEl = el("div", { class: "tp-head" },
-      headTitle,
+    const topRow = el("div", { class: "tp-top" },
+      directEl,
       el("div", { class: "tp-head-btns" },
         el("button", {
           type: "button", class: "tp-ic-btn", title: "اسمع النطق",
@@ -172,40 +234,48 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
       )
     );
 
-    const kids = [headEl, bodyEl];
+    const metaKids = [
+      el("span", { class: "tp-term", text: clean.length > 30 ? clean.slice(0, 30) + "…" : clean })
+    ];
     if (picked && typeof openInlineAsk === "function") {
-      kids.push(el("div", { class: "tp-foot" },
-        el("button", {
-          type: "button", class: "tp-ask-btn",
-          onclick: () => {
-            closePopover();
-            openInlineAsk({
-              slideNum: ctxMeta?.slideNum || 1,
-              conceptTitle: clean,
-              contextSnippet: ctxMeta?.snippet || "",
-              prefill: `ممكن تشرحلي «${clean}» ببساطة في سياق المحاضرة وبمثال قصير؟`,
-              autoSend: true
-            });
-          }
-        }, ico("msg"), el("span", { text: "اسأل دكتورك بالتفصيل" }))
-      ));
+      metaKids.push(el("button", {
+        type: "button", class: "tp-more-link",
+        text: "شرح أوسع ←",
+        onclick: e => {
+          e.stopPropagation();
+          closePopover();
+          openInlineAsk({
+            slideNum: ctxMeta?.slideNum || 1,
+            conceptTitle: clean,
+            contextSnippet: ctxMeta?.snippet || "",
+            prefill: `اشرحلي «${clean}» باختصار واضح في سياق السلايد وبمثال مباشر.`,
+            autoSend: true
+          });
+        }
+      }));
     }
+    const metaRow = el("div", { class: "tp-meta" }, ...metaKids);
 
-    popEl = el("div", { class: "term-popover", role: "dialog", "aria-label": "ترجمة المصطلح" }, ...kids);
+    popEl = el("div", { class: "term-popover", role: "dialog", "aria-label": "ترجمة المصطلح" }, topRow, noteEl, metaRow);
     document.body.appendChild(popEl);
-    positionNear(popEl, anchorRect, 320, 145, true);
+    positionNear(popEl, anchorRect, 280, 82, true);
 
     const renderEntry = entry => {
       if (!popEl || myToken !== activeLookupToken) return;
-      bodyEl.innerHTML = "";
+      directEl.innerHTML = "";
       if (!entry?.meaning) {
-        bodyEl.append(el("div", { class: "tp-err", text: "تعذّر العثور على ترجمة — حاول مرة تانية." }));
+        directEl.append(el("span", { class: "tp-err", text: "تعذّرت الترجمة — حاول تاني." }));
+        noteEl.hidden = true;
         return;
       }
-      bodyEl.append(el("div", { class: "tp-direct", text: entry.meaning }));
-      if (entry.note) bodyEl.append(el("div", { class: "tp-note", text: entry.note }));
-      // Re-clamp height smoothly after content loads
-      positionNear(popEl, anchorRect, 320, Math.min(220, popEl.offsetHeight || 145), true);
+      directEl.textContent = entry.meaning;
+      if (entry.note) {
+        noteEl.textContent = entry.note;
+        noteEl.hidden = false;
+      } else {
+        noteEl.hidden = true;
+      }
+      positionNear(popEl, anchorRect, 286, Math.min(180, popEl.offsetHeight || 86), true);
     };
 
     // 1. Instant local cache hit (0ms)
@@ -223,16 +293,14 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
       return;
     }
 
-    // 3. Ultra-fast AI lookup via gemini-3.5-flash-lite (~0.7s)
+    // 3. Ultra-fast AI lookup via Google Direct gemini-3.5-flash-lite
     if (!hasApiAccess()) {
       renderEntry(null);
       return;
     }
 
     try {
-      const prompt = `Give the direct Arabic medical/academic meaning of the English term/phrase below, PLUS one ultra-short Egyptian Arabic line (max 12 words) explaining it in the lecture context.
-Example for "Anterior": {"meaning":"الجزء الأمامي","note":"الاتجاه اللي ناحية قدام في الجسم أو التركيب."}
-Return strict JSON ONLY: {"meaning":"المعنى العربي المباشر (1 إلى 4 كلمات)","note":"توضيح مصري قصير جداً في سطر واحد"}
+      const prompt = `Return JSON only: {"meaning":"1-4 word direct Arabic meaning","note":"one short clear Arabic sentence <= 12 words"}
 TERM: "${clean}"
 ${ctxMeta?.lecTitle ? `LECTURE: ${ctxMeta.lecTitle}` : ""}
 ${ctxMeta?.snippet ? `CONTEXT: ${ctxMeta.snippet}` : ""}`;
@@ -243,16 +311,16 @@ ${ctxMeta?.snippet ? `CONTEXT: ${ctxMeta.snippet}` : ""}`;
         costCat: "ask",
         system: "Return strict JSON only.",
         text: prompt,
-        maxTokens: 140,
-        temperature: 0.15,
-        reasoningEffort: "minimal",
-        timeoutMs: 14000
+        maxTokens: 260,
+        temperature: 0.1,
+        reasoningEffort: "none",
+        timeoutMs: 12000
       });
 
       const parsed = parseJsonLoose(res.text);
       const entry = {
-        meaning: String(parsed?.meaning || "").trim().slice(0, 80),
-        note: String(parsed?.note || "").trim().slice(0, 140)
+        meaning: String(parsed?.meaning || "").trim().slice(0, 72),
+        note: String(parsed?.note || "").trim().slice(0, 120)
       };
       if (entry.meaning) {
         memCache.set(cacheKey, entry);
@@ -261,40 +329,51 @@ ${ctxMeta?.snippet ? `CONTEXT: ${ctxMeta.snippet}` : ""}`;
       renderEntry(entry);
     } catch {
       if (popEl && myToken === activeLookupToken) {
-        bodyEl.innerHTML = `<div class="tp-err">تعذّرت الترجمة الآن — تأكد من الاتصال وحاول تاني.</div>`;
+        directEl.innerHTML = `<span class="tp-err">تعذّرت الترجمة الآن — حاول تاني.</span>`;
+        noteEl.hidden = true;
       }
     }
   }
 
-  // Single-Tap listener in capture phase so ALL 5 tools behave consistently
+  // Single-Tap listener in capture phase across all 5 tools
   document.addEventListener("click", e => {
     const t = e.target;
     if (!t || !t.closest) return;
 
-    if (popEl && !t.closest(".term-popover") && !t.closest("bdi.en-inline, code.med-term, bdi[lang='en'], .tm-term-en, .mc-fterm-en")) {
+    const termEl = t.closest("bdi.en-inline, code.med-term, bdi[lang='en'], .tm-term-en, .mc-fterm-en");
+    if (popEl && !t.closest(".term-popover") && !termEl) {
       closePopover();
     }
 
     if (t.closest(".term-popover, .sel-float-bar, button, input, textarea, select, a, .spk-btn")) return;
 
-    const termEl = t.closest("bdi.en-inline, code.med-term, bdi[lang='en'], .tm-term-en, .mc-fterm-en");
-    if (!termEl) return;
-
     const sel = window.getSelection?.();
     if (sel && !sel.isCollapsed) return;
 
-    const raw = (termEl.getAttribute("data-speak") || termEl.textContent || "").trim();
-    if (!raw || !/[A-Za-z]/.test(raw)) return;
+    if (termEl) {
+      const raw = (termEl.getAttribute("data-speak") || termEl.textContent || "").trim();
+      if (!raw || !/[A-Za-z]/.test(raw)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const picked = getPicked?.() || null;
+      const ctxMeta = extractContextMeta(termEl, picked);
+      showTermPopover(raw, ctxMeta, termEl.getBoundingClientRect());
+      return;
+    }
 
-    e.preventDefault();
-    e.stopPropagation();
-
-    const picked = getPicked?.() || null;
-    const ctxMeta = extractContextMeta(termEl, picked);
-    showTermPopover(raw, ctxMeta, termEl.getBoundingClientRect());
+    // Plain-English word tap inside Slide Core Points, Translate Me EN lines, or Ask slide text
+    const enBox = t.closest(".slide-en-box, .tm-line-en, .ask-slide-txt");
+    if (enBox) {
+      const hit = getWordAtClickPoint(e);
+      if (hit?.word) {
+        const picked = getPicked?.() || null;
+        const ctxMeta = extractContextMeta(enBox, picked);
+        showTermPopover(hit.word, ctxMeta, hit.rect);
+      }
+    }
   }, true);
 
-  // Selection Floating Bar (any text inside main or #mc-fs-deck)
+  // Selection Floating Bar (any text inside main, #mc-fs-deck, or #inline-ask-drawer)
   function handleSelectionChange() {
     const sel = window.getSelection?.();
     if (!sel || sel.isCollapsed) { closeSelBar(); return; }
@@ -343,7 +422,7 @@ ${ctxMeta?.snippet ? `CONTEXT: ${ctxMeta.snippet}` : ""}`;
             slideNum: ctxMeta.slideNum || 1,
             conceptTitle: txt.slice(0, 48),
             contextSnippet: ctxMeta.snippet || "",
-            prefill: `اشرحلي السطر ده ببساطة في سياق المحاضرة: "${txt}"`,
+            prefill: `اشرحلي السطر ده باختصار واضح: "${txt}"`,
             autoSend: true
           });
         }

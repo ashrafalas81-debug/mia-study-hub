@@ -44,11 +44,11 @@ async function tryGoogleDirect({ body, googleKey, modelOverride = null }) {
       model: rawName,
       messages: body.messages,
       temperature: body.temperature ?? 0.2,
-      max_tokens: Math.min(Number(body.max_tokens) || 4000, 8192),
-      ...(!isFlashLite && isGem3Or4 ? { reasoning_effort: "low" } : {}),
+      max_tokens: Math.max(Math.min(Number(body.max_tokens) || 4000, 8192), 260),
+      ...(isFlashLite ? { reasoning_effort: "none" } : isGem3Or4 ? { reasoning_effort: "low" } : {}),
       ...(body.response_format ? { response_format: body.response_format } : {})
     };
-    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+    let res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
       method: "POST",
       signal: ctl.signal,
       headers: {
@@ -57,6 +57,19 @@ async function tryGoogleDirect({ body, googleKey, modelOverride = null }) {
       },
       body: JSON.stringify(payload)
     });
+    if (!res.ok && res.status === 400 && isFlashLite && "reasoning_effort" in payload) {
+      const retryPayload = { ...payload };
+      delete retryPayload.reasoning_effort;
+      res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+        method: "POST",
+        signal: ctl.signal,
+        headers: {
+          Authorization: `Bearer ${googleKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(retryPayload)
+      });
+    }
     if (!res.ok) return null;
     const data = await res.json();
     if (!data?.choices?.[0]?.message?.content) return null;

@@ -151,7 +151,7 @@ export async function getSlideImageUrl(jobId, slideNum, pdfDocOpt = null) {
   let img = await store.getImage(jobId, slideNum);
   if (!img && pdfDocOpt) {
     try {
-      const rendered = await renderPage(pdfDocOpt, slideNum, DEFAULT_SETTINGS.imageLongEdge, 0.78);
+      const rendered = await renderPage(pdfDocOpt, slideNum, DEFAULT_SETTINGS.imageLongEdge, 0.86);
       await store.putImage(jobId, slideNum, rendered);
       img = { bytes: rendered.jpeg };
     } catch {}

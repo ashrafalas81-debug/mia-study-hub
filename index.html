@@ -977,32 +977,32 @@
     <div class="iask-modal-card">
       <div class="iask-head">
         <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-          <div class="ask-avatar" style="width:34px;height:34px;font-size:17px;">🩺</div>
+          <div class="ask-avatar" style="width:32px;height:32px;font-size:13px;font-weight:700;font-family:'Inter',sans-serif;">M</div>
           <div style="min-width:0;">
-            <b style="display:block;font-size:14.5px;color:#0F172A;">د. ميا — تبسيط فوري</b>
-            <span id="iask-status" style="font-size:11.8px;color:#475569;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">اختار السلايد واسأل براحتك من غير ما تخرج</span>
+            <b style="display:block;font-size:14.2px;color:#0F172A;">د. ميا — شرح فوري</b>
+            <span id="iask-status" style="font-size:11.8px;color:#64748B;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">اختار السلايد واسأل براحتك من غير ما تخرج</span>
           </div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
-          <button type="button" class="ask-top-btn" id="iask-open-full" style="min-height:30px;padding:3px 9px;font-size:11.5px;" title="افتح المحادثة في شاشة الشات الكاملة">↗ شاشة كاملة</button>
-          <button type="button" class="ask-top-btn danger-soft" id="iask-close" style="min-height:30px;padding:3px 10px;font-size:12.5px;">✕</button>
+          <button type="button" class="ask-top-btn" id="iask-open-full" style="min-height:30px;padding:3px 10px;font-size:11.5px;" title="افتح المحادثة في شاشة الشات الكاملة">شاشة كاملة</button>
+          <button type="button" class="ask-top-btn danger-soft" id="iask-close" style="min-height:30px;padding:3px 10px;font-size:12.5px;" aria-label="إغلاق">✕</button>
         </div>
       </div>
 
       <div class="iask-ctx-bar">
         <div class="iask-ctx-row">
-          <span style="font-size:12px;font-weight:800;color:#0F172A;white-space:nowrap;">📌 السلايد:</span>
-          <select id="iask-slide-select"></select>
-          <button type="button" class="secondary" id="iask-toggle-thumb" style="min-height:32px;padding:3px 10px;font-size:11.8px;white-space:nowrap;">🖼️ عرض الصورة</button>
+          <span style="font-size:12px;font-weight:700;color:#475569;white-space:nowrap;">السلايد</span>
+          <select id="iask-slide-select" dir="ltr"></select>
+          <button type="button" class="secondary" id="iask-toggle-thumb" style="min-height:32px;padding:3px 11px;font-size:11.8px;white-space:nowrap;">عرض الصورة</button>
         </div>
         <div id="iask-thumb-wrap" class="iask-thumb-box" hidden>
           <img id="iask-thumb-img" alt="Slide" />
         </div>
         <div class="iask-qchips">
-          <button type="button" class="iask-qchip" data-iq="بسطلي السلايد ده بالمصري بمثال سهل في سطور قليلة">💡 بسطلي السلايد</button>
-          <button type="button" class="iask-qchip" data-iq="إيه مفتاح حل السؤال أو التركة اللي بتيجي في الامتحان على السلايد ده؟">🔑 تركة الامتحان</button>
-          <button type="button" class="iask-qchip" data-iq="اشرحلي الرسمة والأسهم والعلاقات الموجودة في السلايد ده ببساطة">🖼️ اشرح الرسمة</button>
-          <button type="button" class="iask-qchip" data-iq="اسألني سؤال MCQ واحد سريع على السلايد ده واستناني أجاوبك!">📝 اختبرني سريعاً</button>
+          <button type="button" class="iask-qchip" data-iq="بسطلي السلايد ده بالمصري بمثال سهل في سطور قليلة">بسّطلي السلايد</button>
+          <button type="button" class="iask-qchip" data-iq="إيه مفتاح حل السؤال أو التركة اللي بتيجي في الامتحان على السلايد ده؟">نقطة الامتحان</button>
+          <button type="button" class="iask-qchip" data-iq="اشرحلي الرسمة والأسهم والعلاقات الموجودة في السلايد ده ببساطة">اشرح الرسمة</button>
+          <button type="button" class="iask-qchip" data-iq="اسألني سؤال MCQ واحد سريع على السلايد ده واستناني أجاوبك!">سؤال سريع</button>
         </div>
       </div>
 
@@ -1010,8 +1010,8 @@
 
       <div class="iask-foot">
         <div class="iask-input-row">
-          <button type="button" class="ask-icon-btn" id="iask-mic-btn" style="width:34px;height:34px;font-size:15px;" title="اسأل بصوتك">🎤</button>
-          <textarea id="iask-input" rows="1" placeholder="اسأل في أي كلمة أو فكرة هنا وهبسطهالك فوراً…"></textarea>
+          <button type="button" class="ask-icon-btn" id="iask-mic-btn" style="width:34px;height:34px;" title="اسأل بصوتك" aria-label="تسجيل صوتي"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+          <textarea id="iask-input" rows="1" placeholder="اسأل في أي كلمة أو فكرة هنا…"></textarea>
           <button type="button" class="ask-send-btn" id="iask-send-btn" style="height:34px;padding:0 14px;font-size:13px;">إرسال</button>
         </div>
       </div>

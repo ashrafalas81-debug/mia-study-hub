@@ -21,7 +21,7 @@ export function bidiHtml(text) {
   const raw = String(text ?? "").replace(/(^|[\s،؛:(])و(?=[A-Za-z\uE000]|\([A-Za-z0-9])/g, "$1و ");
   // Group 1: internal placeholders (must pass through untouched, NEVER wrapped in <bdi>)
   // Group 2: English phrases, balanced parentheticals, intervals [a, x], equations (x + a) / 2, N = 20, 17/20 = 0.85
-  const rx = /(\uE000MT\d+\uE001|@@MIASLIDE_\d+@@)|(\([A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,60}[A-Za-z0-9%]\)(?:\s*[\/\*×÷=+\-]\s*(?:\([A-Za-z0-9\s\+\-\*\/\.]+\)|[A-Za-z0-9\.]+))?|\[[A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,45}[A-Za-z0-9%]\]|[A-Za-z][A-Za-z0-9\-\/\+\*×÷=<>≤≥&\.\:\s%,]{0,55}(?:\([A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,40}[A-Za-z0-9%]\)|[A-Za-z0-9%])|\d+(?:\.\d+)?(?:\s*[\/=≈×÷]\s*\d+(?:\.\d+)?)+|[A-Za-z]{2,})/g;
+  const rx = /(\uE000[A-Z]{1,4}\d+\uE001|@@MIASLIDE_\d+@@)|(\([A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,60}[A-Za-z0-9%]\)(?:\s*[\/\*×÷=+\-]\s*(?:\([A-Za-z0-9\s\+\-\*\/\.]+\)|[A-Za-z0-9\.]+))?|\[[A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,45}[A-Za-z0-9%]\]|[A-Za-z][A-Za-z0-9\-\/\+\*×÷=<>≤≥&\.\:\s%,]{0,55}(?:\([A-Za-z0-9][A-Za-z0-9\-\/\+\*×÷=<>≤≥&,\.\:\s%\^]{0,40}[A-Za-z0-9%]\)|[A-Za-z0-9%])|\d+(?:\.\d+)?(?:\s*[\/=≈×÷]\s*\d+(?:\.\d+)?)+|[A-Za-z]{2,})/g;
   let out = "", last = 0, m;
   while ((m = rx.exec(raw)) !== null) {
     out += escapeHtml(raw.slice(last, m.index));
@@ -34,8 +34,8 @@ export function bidiHtml(text) {
   }
   out += escapeHtml(raw.slice(last));
   // Anchor RTL direction across Arabic conjunctions/punctuation separating two LTR tokens (prevents "Modeو Medianو Mean" reversal)
-  const ltrEnd = "(?:<\\/bdi>|\\uE000MT\\d+\\uE001)";
-  const ltrStart = "(?:<bdi\\b|\\uE000MT\\d+\\uE001)";
+  const ltrEnd = "(?:<\\/bdi>|\\uE000[A-Z]{1,4}\\d+\\uE001)";
+  const ltrStart = "(?:<bdi\\b|\\uE000[A-Z]{1,4}\\d+\\uE001)";
   out = out.replace(
     new RegExp(`(${ltrEnd})(\\s*(?:و|أو|او|مع|ثم|عن|على|في|من|إلى|الى|بين|ضد|ولا|يعني|[,،؛])\\s*)(${ltrStart})`, "g"),
     "$1\u200F$2\u200F$3"
@@ -89,7 +89,7 @@ export function renderMarkdown(raw) {
       if (!inner) return "";
       const id = medTerms.length;
       medTerms.push(
-        `<code class="med-term" dir="ltr" data-speak="${escapeHtml(inner)}" title="اضغط لسماع النطق الطبي">${escapeHtml(inner)}</code>`
+        `<code class="med-term" dir="ltr" data-speak="${escapeHtml(inner)}" title="اضغط للترجمة والنطق">${escapeHtml(inner)}</code>`
       );
       return `\uE000MT${id}\uE001`;
     });

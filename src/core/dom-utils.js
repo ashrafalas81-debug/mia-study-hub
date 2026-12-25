@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS = {
     { id: "or_deep", provider: "openrouter", model: "google/gemini-4-hydrogen", concurrency: 5, vision: true, reserve: true }
   ],
   maxPages: 1000,
-  imageLongEdge: 1100,
+  imageLongEdge: 1600,
   modelImageEdge: 780,
   modelImageQuality: 0.70
 };

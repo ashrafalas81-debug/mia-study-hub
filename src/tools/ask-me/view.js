@@ -655,8 +655,8 @@ export function initAskMeTool(ctx) {
     await syncInlineAskSlideUI(slideNum);
 
     $("#iask-status").textContent = conceptTitle
-      ? `📌 ${conceptTitle.slice(0, 42)} · اضغط على أي مصطلح لنطقه 🔊`
-      : `مرتبط بـ Slide ${IASK_SLIDE} · اضغط على أي مصطلح لسماع نطقه 🔊`;
+      ? `${conceptTitle.slice(0, 44)} · اضغط على أي كلمة إنجليزي للترجمة`
+      : `Slide ${IASK_SLIDE} · اضغط على أي كلمة إنجليزي للترجمة`;
 
     const msgBox = $("#iask-messages");
     if (!IASK_BUSY) {
@@ -677,9 +677,9 @@ export function initAskMeTool(ctx) {
           }
         }
       } else {
-        msgBox.append(el("div", { class: "mc-card", style: "background:#F0F9FF;border-color:#BAE6FD;font-size:13.5px;line-height:1.65;color:#0C4A6E;" },
-          el("b", { style: "display:block;margin-bottom:3px;", text: `👋 أنا معاك هنا جوه سلايد ${IASK_SLIDE}!` }),
-          el("span", { text: "اسألني في أي كلمة أو رسمة واقفة معاك وهبسطهالك فوراً بالمصري من غير ما تخرج من مكانك." })
+        msgBox.append(el("div", { class: "mc-card", style: "background:#F8FAFC;border-color:#E2E8F0;font-size:13.5px;line-height:1.65;color:#1E293B;" },
+          el("b", { style: "display:block;margin-bottom:3px;color:#0F172A;", text: `السؤال مرتبط بـ Slide ${IASK_SLIDE}` }),
+          el("span", { text: "اسأل عن أي نقطة أو رسمة في السلايد وهبسطهالك فوراً من غير ما تخرج من مكانك." })
         ));
       }
     }
@@ -706,7 +706,7 @@ export function initAskMeTool(ctx) {
 
     IASK_BUSY = true;
     const btn = $("#iask-send-btn");
-    btn.textContent = "⏹️ إيقاف";
+    btn.textContent = "إيقاف";
     btn.classList.add("stop-mode");
     iaskAbort = new AbortController();
 
