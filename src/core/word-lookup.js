@@ -2,7 +2,8 @@
 import { el } from "./dom-utils.js";
 import { speakEn } from "./speech.js";
 import { store } from "./storage.js";
-import { PROVIDERS, parseJsonLoose, hasApiAccess } from "./ai-client.js";
+import { parseJsonLoose, hasApiAccess, apiUrl, buildAuthHeaders } from "./ai-client.js";
+import { recordUsageCost } from "./cost-ledger.js";
 
 const CACHE_KEY = "term_trans_v2";
 const MAX_CACHE = 320;
@@ -135,11 +136,116 @@ function extractContextMeta(targetEl, picked) {
 
 export function initWordLookup({ getPicked, openInlineAsk }) {
   const memCache = new Map();
+  const inFlight = new Map();
   let cacheLoaded = false;
   let popEl = null;
   let selBarEl = null;
   let selTimer = null;
   let activeLookupToken = 0;
+
+  async function fastPlainLookup(clean, lecTitle) {
+    const t0 = Date.now();
+    const res = await fetch(apiUrl("/chat/completions"), {
+      method: "POST",
+      headers: buildAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        model: "google/gemini-3.5-flash-lite",
+        temperature: 0,
+        max_tokens: 120,
+        messages: [
+          {
+            role: "system",
+            content: "Medical & university dictionary. Reply ONE line only in Arabic: exact_meaning | short_explanation (max 10 words). No quotes, no markdown."
+          },
+          {
+            role: "user",
+            content: lecTitle ? `${clean} (${lecTitle.slice(0, 60)})` : clean
+          }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const u = data?.usage || {};
+    recordUsageCost({
+      cat: "ask",
+      model: data?.model || "google/gemini-3.5-flash-lite",
+      input: u.prompt_tokens || 0,
+      output: u.completion_tokens || 0,
+      cost: Number(u.cost || 0),
+      ms: Date.now() - t0
+    });
+    const raw = String(data?.choices?.[0]?.message?.content || "")
+      .replace(/^```[\s\S]*?\n|```$/g, "")
+      .replace(/^["'`]+|["'`]+$/g, "")
+      .trim()
+      .split(/\r?\n/)[0] || "";
+    const parts = raw.split("|").map(s => s.trim()).filter(Boolean);
+    return {
+      meaning: (parts[0] || raw).slice(0, 72),
+      note: (parts[1] || "").slice(0, 120)
+    };
+  }
+
+  async function prefetchTerms(rawList, lecTitle = "") {
+    if (!hasApiAccess() || !Array.isArray(rawList) || !rawList.length) return;
+    await ensureCacheLoaded();
+    const picked = getPicked?.() || null;
+    const lec = lecTitle || picked?.title || picked?.job?.title || "";
+    const missing = [];
+    const seen = new Set();
+    for (const r of rawList) {
+      const clean = String(r || "").replace(/\s+/g, " ").trim();
+      if (!clean || clean.length < 2 || clean.length > 48 || !/[A-Za-z]/.test(clean)) continue;
+      const nk = normKey(clean);
+      if (seen.has(nk)) continue;
+      seen.add(nk);
+      const ck = `${nk}::${normKey(lec)}`;
+      if (memCache.has(ck)) continue;
+      const localMatch = findInLectureVocab(picked, clean);
+      if (localMatch) { memCache.set(ck, localMatch); continue; }
+      missing.push(clean);
+      if (missing.length >= 16) break;
+    }
+    if (!missing.length) return;
+
+    try {
+      const res = await fetch(apiUrl("/chat/completions"), {
+        method: "POST",
+        headers: buildAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          model: "google/gemini-3.5-flash-lite",
+          temperature: 0,
+          max_tokens: Math.min(900, 70 * missing.length),
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content: "Medical & university dictionary. Return minified JSON object mapping each exact input term to \"Arabic meaning | short explanation (<=9 words)\"."
+            },
+            {
+              role: "user",
+              content: `${lec ? `Context: ${lec.slice(0, 60)}\n` : ""}Terms: ${JSON.stringify(missing)}`
+            }
+          ]
+        })
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const parsed = parseJsonLoose(data?.choices?.[0]?.message?.content || "");
+      let added = 0;
+      for (const [k, v] of Object.entries(parsed || {})) {
+        const val = String(v || "").trim();
+        if (!val) continue;
+        const [m, n] = val.split("|").map(s => s.trim());
+        if (!m) continue;
+        const ck = `${normKey(k)}::${normKey(lec)}`;
+        memCache.set(ck, { meaning: m.slice(0, 72), note: (n || "").slice(0, 120) });
+        added++;
+      }
+      if (added) persistCache();
+    } catch {}
+  }
 
   async function ensureCacheLoaded() {
     if (cacheLoaded) return;
@@ -293,35 +399,20 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
       return;
     }
 
-    // 3. Ultra-fast AI lookup via Google Direct gemini-3.5-flash-lite
+    // 3. Ultra-fast lean plain-text lookup via Google Direct gemini-3.5-flash-lite (deduplicated)
     if (!hasApiAccess()) {
       renderEntry(null);
       return;
     }
 
     try {
-      const prompt = `Return JSON only: {"meaning":"1-4 word direct Arabic meaning","note":"one short clear Arabic sentence <= 12 words"}
-TERM: "${clean}"
-${ctxMeta?.lecTitle ? `LECTURE: ${ctxMeta.lecTitle}` : ""}
-${ctxMeta?.snippet ? `CONTEXT: ${ctxMeta.snippet}` : ""}`;
-
-      const res = await PROVIDERS.openrouter.generate({
-        model: "google/gemini-3.5-flash-lite",
-        fallbacks: ["google/gemini-3.5-flash-lite", "google/gemini-3.8-flash"],
-        costCat: "ask",
-        system: "Return strict JSON only.",
-        text: prompt,
-        maxTokens: 260,
-        temperature: 0.1,
-        reasoningEffort: "none",
-        timeoutMs: 12000
-      });
-
-      const parsed = parseJsonLoose(res.text);
-      const entry = {
-        meaning: String(parsed?.meaning || "").trim().slice(0, 72),
-        note: String(parsed?.note || "").trim().slice(0, 120)
-      };
+      let pending = inFlight.get(cacheKey);
+      if (!pending) {
+        pending = fastPlainLookup(clean, ctxMeta?.lecTitle || "");
+        inFlight.set(cacheKey, pending);
+        pending.finally(() => inFlight.delete(cacheKey));
+      }
+      const entry = await pending;
       if (entry.meaning) {
         memCache.set(cacheKey, entry);
         persistCache();
@@ -446,5 +537,7 @@ ${ctxMeta?.snippet ? `CONTEXT: ${ctxMeta.snippet}` : ""}`;
     }
   });
 
-  return { showTermPopover, closePopover, closeSelBar };
+  const api = { showTermPopover, closePopover, closeSelBar, prefetchTerms };
+  if (typeof window !== "undefined") window.__miaPrefetchTerms = prefetchTerms;
+  return api;
 }

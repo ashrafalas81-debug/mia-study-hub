@@ -1103,6 +1103,16 @@ export function initMasterClassTool(ctx) {
     deckOverlay.append(topBar, progBar, body, foot);
     deckOverlay.hidden = false;
     body.scrollTop = 0;
+
+    // Silent background term prefetch -> tapping any highlighted word opens in 0ms!
+    try {
+      const termList = [...ccard.querySelectorAll("bdi.en-inline")]
+        .map(n => n.getAttribute("data-speak") || n.textContent || "")
+        .filter(Boolean);
+      if (termList.length && typeof window.__miaPrefetchTerms === "function") {
+        setTimeout(() => window.__miaPrefetchTerms(termList, CURRENT_MC_DATA?.title || ""), 120);
+      }
+    } catch {}
   }
 
   document.addEventListener("keydown", e => {
