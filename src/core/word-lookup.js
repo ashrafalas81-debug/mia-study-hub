@@ -5,7 +5,7 @@ import { store } from "./storage.js";
 import { parseJsonLoose, hasApiAccess, apiUrl, buildAuthHeaders } from "./ai-client.js";
 import { recordUsageCost } from "./cost-ledger.js";
 
-const CACHE_KEY = "term_trans_v2";
+const CACHE_KEY = "term_trans_v3";
 const MAX_CACHE = 320;
 
 const ICONS = {
@@ -143,51 +143,59 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
   let selTimer = null;
   let activeLookupToken = 0;
 
-  async function fastPlainLookup(clean, lecTitle) {
+  async function fastContextLookup(clean, ctxMeta) {
     const t0 = Date.now();
-    const res = await fetch(apiUrl("/chat/completions"), {
-      method: "POST",
-      headers: buildAuthHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({
-        model: "google/gemini-3.5-flash-lite",
-        temperature: 0,
-        max_tokens: 120,
-        messages: [
-          {
-            role: "system",
-            content: "Medical & university dictionary. Reply ONE line only in Arabic: exact_meaning | short_explanation (max 10 words). No quotes, no markdown."
-          },
-          {
-            role: "user",
-            content: lecTitle ? `${clean} (${lecTitle.slice(0, 60)})` : clean
-          }
-        ]
-      })
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const u = data?.usage || {};
-    recordUsageCost({
-      cat: "ask",
-      model: data?.model || "google/gemini-3.5-flash-lite",
-      input: u.prompt_tokens || 0,
-      output: u.completion_tokens || 0,
-      cost: Number(u.cost || 0),
-      ms: Date.now() - t0
-    });
-    const raw = String(data?.choices?.[0]?.message?.content || "")
-      .replace(/^```[\s\S]*?\n|```$/g, "")
-      .replace(/^["'`]+|["'`]+$/g, "")
-      .trim()
-      .split(/\r?\n/)[0] || "";
-    const parts = raw.split("|").map(s => s.trim()).filter(Boolean);
-    return {
-      meaning: (parts[0] || raw).slice(0, 72),
-      note: (parts[1] || "").slice(0, 120)
+    const ctxLine = ctxMeta?.snippet
+      ? `CONTEXT: ${ctxMeta.lecTitle ? ctxMeta.lecTitle.slice(0, 60) + " — " : ""}${ctxMeta.snippet.slice(0, 220)}`
+      : (ctxMeta?.lecTitle ? `LECTURE: ${ctxMeta.lecTitle.slice(0, 80)}` : "");
+    const prompt = `Give the EXACT, direct Arabic medical/academic meaning of the term/phrase below, PLUS one ultra-short Egyptian Arabic clarification (max 14 words) tied to the lecture context.
+Example for "Healing": {"meaning":"الاستشفاء / التئام الجروح","note":"عملية تعويض الأنسجة التالفة بعد الإصابة."}
+Example for "Insertion": {"meaning":"نقطة الارتكاز","note":"المكان اللي بتمسك فيه العضلة وبيتحرك وقت الانقباض."}
+Return JSON ONLY: {"meaning":"المعنى العربي المباشر الصحيح (1 إلى 4 كلمات)","note":"توضيح مصري طبيعي ومفهوم في سطر واحد"}
+TERM: "${clean}"
+${ctxLine}`;
+
+    const runModel = async modelId => {
+      const res = await fetch(apiUrl("/chat/completions"), {
+        method: "POST",
+        headers: buildAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          model: modelId,
+          temperature: 0.1,
+          max_tokens: 220,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: "You are a precise Egyptian medical dictionary & tutor. Return strictly valid JSON only." },
+            { role: "user", content: prompt }
+          ]
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const u = data?.usage || {};
+      recordUsageCost({
+        cat: "ask",
+        model: data?.model || modelId,
+        input: u.prompt_tokens || 0,
+        output: u.completion_tokens || 0,
+        cost: Number(u.cost || 0),
+        ms: Date.now() - t0
+      });
+      const parsed = parseJsonLoose(data?.choices?.[0]?.message?.content || "");
+      const meaning = String(parsed?.meaning || "").trim().slice(0, 72);
+      const note = String(parsed?.note || "").trim().slice(0, 140);
+      if (!meaning) throw new Error("empty_meaning");
+      return { meaning, note };
     };
+
+    try {
+      return await runModel("google/gemini-2.5-flash-lite");
+    } catch {
+      return await runModel("google/gemini-3.8-flash");
+    }
   }
 
-  async function prefetchTerms(rawList, lecTitle = "") {
+  async function prefetchTerms(rawList, lecTitle = "", contextSnippet = "") {
     if (!hasApiAccess() || !Array.isArray(rawList) || !rawList.length) return;
     await ensureCacheLoaded();
     const picked = getPicked?.() || null;
@@ -205,7 +213,7 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
       const localMatch = findInLectureVocab(picked, clean);
       if (localMatch) { memCache.set(ck, localMatch); continue; }
       missing.push(clean);
-      if (missing.length >= 16) break;
+      if (missing.length >= 14) break;
     }
     if (!missing.length) return;
 
@@ -214,18 +222,18 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
         method: "POST",
         headers: buildAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
-          model: "google/gemini-3.5-flash-lite",
-          temperature: 0,
-          max_tokens: Math.min(900, 70 * missing.length),
+          model: "google/gemini-2.5-flash-lite",
+          temperature: 0.1,
+          max_tokens: Math.min(1100, 85 * missing.length),
           response_format: { type: "json_object" },
           messages: [
             {
               role: "system",
-              content: "Medical & university dictionary. Return minified JSON object mapping each exact input term to \"Arabic meaning | short explanation (<=9 words)\"."
+              content: "You are a precise Egyptian medical dictionary & tutor. Return strictly valid JSON mapping each exact English term to {\"meaning\":\"المعنى العربي الدقيق (1-4 كلمات)\",\"note\":\"توضيح مصري قصير جداً في سطر واحد مرتبط بالسياق\"}."
             },
             {
               role: "user",
-              content: `${lec ? `Context: ${lec.slice(0, 60)}\n` : ""}Terms: ${JSON.stringify(missing)}`
+              content: `${lec ? `LECTURE: ${lec.slice(0, 70)}\n` : ""}${contextSnippet ? `SLIDE CONTEXT: ${contextSnippet.slice(0, 240)}\n` : ""}TERMS: ${JSON.stringify(missing)}`
             }
           ]
         })
@@ -235,12 +243,18 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
       const parsed = parseJsonLoose(data?.choices?.[0]?.message?.content || "");
       let added = 0;
       for (const [k, v] of Object.entries(parsed || {})) {
-        const val = String(v || "").trim();
-        if (!val) continue;
-        const [m, n] = val.split("|").map(s => s.trim());
+        let m = "", n = "";
+        if (v && typeof v === "object") {
+          m = String(v.meaning || "").trim();
+          n = String(v.note || "").trim();
+        } else if (typeof v === "string") {
+          const parts = v.split("|").map(s => s.trim());
+          m = parts[0] || "";
+          n = parts[1] || "";
+        }
         if (!m) continue;
         const ck = `${normKey(k)}::${normKey(lec)}`;
-        memCache.set(ck, { meaning: m.slice(0, 72), note: (n || "").slice(0, 120) });
+        memCache.set(ck, { meaning: m.slice(0, 72), note: n.slice(0, 140) });
         added++;
       }
       if (added) persistCache();
@@ -408,7 +422,7 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
     try {
       let pending = inFlight.get(cacheKey);
       if (!pending) {
-        pending = fastPlainLookup(clean, ctxMeta?.lecTitle || "");
+        pending = fastContextLookup(clean, ctxMeta);
         inFlight.set(cacheKey, pending);
         pending.finally(() => inFlight.delete(cacheKey));
       }
@@ -453,7 +467,7 @@ export function initWordLookup({ getPicked, openInlineAsk }) {
     }
 
     // Plain-English word tap inside Slide Core Points, Translate Me EN lines, or Ask slide text
-    const enBox = t.closest(".slide-en-box, .tm-line-en, .ask-slide-txt");
+    const enBox = t.closest(".slide-en-box, .mc-steps-box, .tm-line-en, .ask-slide-txt");
     if (enBox) {
       const hit = getWordAtClickPoint(e);
       if (hit?.word) {

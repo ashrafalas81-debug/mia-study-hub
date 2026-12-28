@@ -844,13 +844,21 @@ export function initMasterClassTool(ctx) {
       ));
     }
 
-    // Layer 2: Calm Egyptian Arabic Explanation
+    // Layer 2: Calm ChatGPT-style Egyptian Arabic Explanation
     const paraBlock = (c.blocks || []).find(b => b.type === "paragraph");
     const intuitionTxt = c.intuition_ar || paraBlock?.text || paraBlock?.content || "";
     if (intuitionTxt) textCol.append(renderMcProseBlocks(intuitionTxt));
 
-    // Optional structured comparison / steps table only when present
-    const structBlocks = (c.blocks || []).filter(b => b && b.type !== "paragraph");
+    // Structured technical steps (Anatomy Origin/Insertion/Nerve/Action, Physiology pathway, or Biostats formula steps)
+    if (Array.isArray(c.steps) && c.steps.length) {
+      textCol.append(el("div", { class: "mc-steps-box", dir: "ltr" },
+        el("span", { class: "slide-en-label", text: "Key Steps / Breakdown" }),
+        el("ol", { class: "mc-steps-list" }, ...c.steps.slice(0, 6).map(st => el("li", { text: cleanDisplayText(st) })))
+      ));
+    }
+
+    // Optional comparison/sequence block ONLY when present (skip redundant mini-cards clutter!)
+    const structBlocks = (c.blocks || []).filter(b => b && (b.type === "comparison" || b.type === "sequence"));
     if (structBlocks[0]) {
       const bDom = renderVisualBlockDom(structBlocks[0], { forPdf: false });
       if (bDom) textCol.append(bDom);
@@ -1104,13 +1112,14 @@ export function initMasterClassTool(ctx) {
     deckOverlay.hidden = false;
     body.scrollTop = 0;
 
-    // Silent background term prefetch -> tapping any highlighted word opens in 0ms!
+    // Silent background context-aware term prefetch -> tapping any highlighted word opens in 0ms!
     try {
       const termList = [...ccard.querySelectorAll("bdi.en-inline")]
         .map(n => n.getAttribute("data-speak") || n.textContent || "")
         .filter(Boolean);
+      const ctxSnap = `${c.title_ar || ""} — ${enPts.join(" | ")}`.slice(0, 240);
       if (termList.length && typeof window.__miaPrefetchTerms === "function") {
-        setTimeout(() => window.__miaPrefetchTerms(termList, CURRENT_MC_DATA?.title || ""), 120);
+        setTimeout(() => window.__miaPrefetchTerms(termList, CURRENT_MC_DATA?.title || "", ctxSnap), 120);
       }
     } catch {}
   }
@@ -1203,7 +1212,15 @@ export function initMasterClassTool(ctx) {
         ));
       }
 
-      for (const b of (c.blocks || []).filter(x => x.type !== "paragraph").slice(0, 1)) {
+      if (Array.isArray(c.steps) && c.steps.length) {
+        flowDoc.append(el("div", { class: "mc-card" },
+          el("div", { class: "mc-card-title", text: "الخطوات والعناصر الأساسية" }),
+          el("div", { class: "mc-seq" }, ...c.steps.slice(0, 6).map((st, idx) =>
+            el("div", { class: "mc-seq-row" }, el("span", { class: "mc-seq-num", text: String(idx + 1) }), el("div", { html: fmt(st) }))
+          ))
+        ));
+      }
+      for (const b of (c.blocks || []).filter(x => x.type === "comparison" || x.type === "sequence").slice(0, 1)) {
         const bDom = renderVisualBlockDom(b, { forPdf: true });
         if (bDom) flowDoc.append(bDom);
       }
