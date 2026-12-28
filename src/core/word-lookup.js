@@ -155,6 +155,31 @@ Return JSON ONLY: {"meaning":"المعنى العربي المباشر الصح�
 TERM: "${clean}"
 ${ctxLine}`;
 
+    const parseFirstJson = raw => {
+      const s = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+      try { return JSON.parse(s); } catch {}
+      const start = s.indexOf("{");
+      if (start >= 0) {
+        let depth = 0, inStr = false, esc = false;
+        for (let i = start; i < s.length; i++) {
+          const ch = s[i];
+          if (esc) { esc = false; continue; }
+          if (ch === "\\" && inStr) { esc = true; continue; }
+          if (ch === '"') { inStr = !inStr; continue; }
+          if (!inStr) {
+            if (ch === "{") depth++;
+            else if (ch === "}") {
+              depth--;
+              if (depth === 0) {
+                try { return JSON.parse(s.slice(start, i + 1)); } catch { break; }
+              }
+            }
+          }
+        }
+      }
+      return parseJsonLoose(s);
+    };
+
     const runModel = async modelId => {
       const res = await fetch(apiUrl("/chat/completions"), {
         method: "POST",
@@ -162,10 +187,9 @@ ${ctxLine}`;
         body: JSON.stringify({
           model: modelId,
           temperature: 0.1,
-          max_tokens: 220,
-          response_format: { type: "json_object" },
+          max_tokens: 180,
           messages: [
-            { role: "system", content: "You are a precise Egyptian medical dictionary & tutor. Return strictly valid JSON only." },
+            { role: "system", content: "You are a precise Egyptian medical dictionary & tutor. Return ONE valid JSON object only, with no markdown and no extra text after the closing brace." },
             { role: "user", content: prompt }
           ]
         })
@@ -181,7 +205,7 @@ ${ctxLine}`;
         cost: Number(u.cost || 0),
         ms: Date.now() - t0
       });
-      const parsed = parseJsonLoose(data?.choices?.[0]?.message?.content || "");
+      const parsed = parseFirstJson(data?.choices?.[0]?.message?.content || "");
       const meaning = String(parsed?.meaning || "").trim().slice(0, 72);
       const note = String(parsed?.note || "").trim().slice(0, 140);
       if (!meaning) throw new Error("empty_meaning");
