@@ -1,5 +1,6 @@
 // ==================== APP: UNIFIED LECTURE LIBRARY & RECENT GATE LIST ====================
 import { $, el, toast } from "../core/dom-utils.js";
+import { confirmModal } from "../core/confirm-modal.js";
 import { store } from "../core/storage.js";
 import { appState } from "../state.js";
 
@@ -92,7 +93,7 @@ export function createLibraryUI({ activateLectureWorkspace, showView }) {
             type: "button",
             text: "امسح",
             onclick: async () => {
-              if (!confirm(`تمسح محاضرة «${j.title}» وكل الكتب المحفوظة ليها؟`)) return;
+              if (!(await confirmModal({ title: "حذف المحاضرة", message: `تمسح محاضرة «${j.title}» وكل الشرح والكتب المحفوظة ليها؟`, confirmText: "احذف", danger: true }))) return;
               if (appState.picked?.id === j.id) {
                 appState.picked = null;
                 dropEl?.classList.remove("has-file");

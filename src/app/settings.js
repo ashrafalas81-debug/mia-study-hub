@@ -1,5 +1,6 @@
 // ==================== APP: SETTINGS, API KEYS, MODEL LANES & COST LEDGER MODAL ====================
 import { $, DEFAULT_PROXY_URL, DEFAULT_KEYS, DEFAULT_SETTINGS, safeLS, safeSS, toast } from "../core/dom-utils.js";
+import { confirmModal } from "../core/confirm-modal.js";
 import { KEY_STORE, hasApiAccess, ensureLiveModels, resetLiveModels, PROVIDERS } from "../core/ai-client.js";
 import { resetCostLedger, renderCostModalContent } from "../core/cost-ledger.js";
 
@@ -137,8 +138,8 @@ export function initSettingsUI() {
   $("#cost-close").onclick = () => { $("#cost-modal").hidden = true; };
   $("#cost-modal").onclick = e => { if (e.target.id === "cost-modal") $("#cost-modal").hidden = true; };
   $("#cost-refresh-key").onclick = refreshOpenRouterKeyInfoUI;
-  $("#cost-reset-btn").onclick = () => {
-    if (!confirm("تصفر عداد تكلفة الجلسة الحالية على جهازك؟")) return;
+  $("#cost-reset-btn").onclick = async () => {
+    if (!(await confirmModal({ title: "تصفير عداد الجلسة", message: "تصفر عداد تكلفة الجلسة الحالية على جهازك؟", confirmText: "تصفير", danger: true }))) return;
     resetCostLedger();
     toast("✓ تم تصفير عداد الجلسة");
   };

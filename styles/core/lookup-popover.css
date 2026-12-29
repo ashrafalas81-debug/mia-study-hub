@@ -73,3 +73,26 @@
     }
     .sel-btn.pri { background: #0284C7; color: #FFFFFF; }
     .sel-btn:hover { filter: brightness(1.08); }
+
+    /* Sleek In-App Confirm Modal */
+    .mia-cfm-bg {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(15, 23, 42, .48); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      direction: rtl; font-family: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+    }
+    .mia-cfm-card {
+      width: min(380px, 100%); background: #FFFFFF; border: 1px solid #E2E8F0;
+      border-radius: 18px; padding: 20px; box-shadow: 0 20px 54px rgba(15, 23, 42, .25);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .mia-cfm-title { font-size: 16px; font-weight: 700; color: #0F172A; }
+    .mia-cfm-msg { margin: 0; font-size: 14px; line-height: 1.65; color: #475569; }
+    .mia-cfm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    .mia-cfm-btn {
+      min-height: 38px; padding: 0 16px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent;
+    }
+    .mia-cfm-btn.ghost { background: #F8FAFC; border-color: #CBD5E1; color: #334155; }
+    .mia-cfm-btn.pri { background: #1B4965; color: #FFFFFF; }
+    .mia-cfm-btn.danger { background: #DC2626; color: #FFFFFF; }
