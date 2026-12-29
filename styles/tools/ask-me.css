@@ -388,6 +388,14 @@
     }
     .fab-inline-ask:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(14,157,182,.42); }
     .fab-inline-ask[hidden] { display: none !important; }
+    @media (max-width: 960px) {
+      .fab-inline-ask {
+        left: 12px;
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+        padding: 8px 13px;
+        font-size: 12.5px;
+      }
+    }
 
     .tm-ask-slide-btn {
       background: #F0F9FF; color: #0369A1; border: 1px solid #BAE6FD;
