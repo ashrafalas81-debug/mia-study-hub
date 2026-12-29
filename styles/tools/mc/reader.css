@@ -215,6 +215,31 @@
       width: 5px; height: 5px; border-radius: 50%; background: var(--mc-accent);
     }
 
+    /* Structured Scannable Mini-Sections (replaces dense walls of paragraphs) */
+    .mc-lead-line {
+      margin: 0; padding: 10px 13px; border-radius: 10px;
+      background: var(--mc-accent-soft); border-right: 3.5px solid var(--mc-accent);
+      font-size: var(--mc-font-size); font-weight: 600; line-height: 1.72; color: var(--mc-text);
+    }
+    .mc-sections-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .mc-sec-block {
+      background: rgba(255,255,255,.72); border: 1px solid var(--mc-border);
+      border-radius: 12px; padding: 11px 14px;
+    }
+    .mc-sec-head {
+      font-size: calc(var(--mc-font-size) - 1.5px); font-weight: 700; color: var(--mc-accent);
+      margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--mc-border);
+    }
+    .mc-sec-list {
+      margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px;
+      font-size: var(--mc-font-size); line-height: 1.78; color: var(--mc-text);
+    }
+    .mc-sec-list li { position: relative; padding-right: 15px; }
+    .mc-sec-list li::before {
+      content: ""; position: absolute; right: 0; top: 13px;
+      width: 5px; height: 5px; border-radius: 50%; background: var(--mc-accent);
+    }
+
     .simple-box {
       background: var(--mc-simple-bg); border-right: 3.5px solid var(--mc-simple-line);
       border-radius: 10px; padding: 10px 13px; font-size: calc(var(--mc-font-size) - 1.5px); line-height: 1.75;

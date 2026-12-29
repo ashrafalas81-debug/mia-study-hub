@@ -67,12 +67,30 @@ function normalizeNoteToConcept(note, chunkSlides, chunkIdx, noteIdx) {
     ? note.steps.map(x => String(x || "").trim()).filter(Boolean)
     : [];
 
+  const sections = Array.isArray(note.sections)
+    ? note.sections
+        .filter(sec => sec && (sec.head || (Array.isArray(sec.points) && sec.points.length)))
+        .map(sec => ({
+          head: String(sec.head || "").trim(),
+          points: Array.isArray(sec.points) ? sec.points.map(p => String(p || "").trim()).filter(Boolean) : []
+        }))
+        .filter(sec => sec.points.length > 0)
+    : [];
+  const summaryAr = String(note.summary_ar || "").trim();
+  const intuitionFallback = String(note.ar || note.intuition_ar || "").trim();
+  const compiledIntuition = intuitionFallback || [
+    summaryAr,
+    ...sections.map(sec => `${sec.head ? sec.head + ":\n" : ""}${sec.points.map(p => "- " + p).join("\n")}`)
+  ].filter(Boolean).join("\n\n");
+
   return {
     concept_id: `ch${chunkIdx + 1}_s${sourceSlides[0]}_${noteIdx + 1}`,
     category: String(note.cat || note.category || "CONCEPT").trim().toUpperCase(),
     title_ar: String(note.title_ar || note.title || `شرح سلايد ${sourceSlides[0]}`).trim(),
     source_slides: sourceSlides,
-    intuition_ar: String(note.ar || note.intuition_ar || "").trim(),
+    summary_ar: summaryAr,
+    sections,
+    intuition_ar: compiledIntuition,
     analogy_ar: String(note.example_ar || note.simple_ar || note.analogy_ar || "").trim(),
     english_bilingual: enPts.map(en => ({ en, ar: "" })),
     steps,
@@ -151,7 +169,7 @@ export async function generateMasterClassBook({
     }
 
     const rawNotes = Array.isArray(res?.notes) ? res.notes : (Array.isArray(res?.concepts) ? res.concepts : []);
-    return rawNotes.map((n, ni) => normalizeNoteToConcept(n, chunkSlides, cIdx, ni)).filter(c => c.intuition_ar || c.english_bilingual.length);
+    return rawNotes.map((n, ni) => normalizeNoteToConcept(n, chunkSlides, cIdx, ni)).filter(c => c.sections?.length || c.intuition_ar || c.english_bilingual.length);
   };
 
   const chunkResults = new Array(chunks.length);

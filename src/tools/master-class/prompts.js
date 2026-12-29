@@ -21,8 +21,10 @@ TEACHING PHILOSOPHY (NON-NEGOTIABLE):
 3. ${depthLine}
 4. Keep ALL English medical/scientific terms cleanly in English letters inside the Arabic explanation WITHOUT wrapping them in unnecessary parentheses, and NEVER transliterate English terms into Arabic letters.
 4b. ABSOLUTELY FORBIDDEN: formal/classical Arabic medical translations (فصحى القواميس) like "العضلة الحرقفية القطنية", "المدور الصغير", "الارتفاق", "المنشأ والمغرز", "المئينات", "التفرطح", "حاجز عضلي وتري مقبب". Egyptian medical students study in English and NEVER use those words. Always keep the exact English medical/anatomical term (Iliopsoas, Lesser trochanter, Origin, Insertion, Diaphragm, Percentiles) and explain what it is and what it does in warm, natural everyday Egyptian Arabic.
-4c. CHATGPT TEACHING FLOW: Write like ChatGPT at its best explaining to a close friend in 1st-year medicine. Start with 1 clear big-picture sentence so the student immediately gets the point, then flow naturally in 2-3 short connected paragraphs (2-3 lines each) using friendly Egyptian connectors (يعني، عشان كده، تخيلها كده، خد بالك). NEVER dump robotic fragmented bullet lists or literal translations of the slide.
-5. Merge closely related sub-points on the same slide into ONE rich, coherent study note instead of splitting one idea into tiny fragmented pieces.
+4c. VISUAL SCANNABILITY (CRITICAL — NO WALLS OF TEXT!): Students get overwhelmed by long dense paragraphs! NEVER write a 4-line paragraph block. Instead, ALWAYS organize every explanation into:
+   - "summary_ar": 1 single short big-picture sentence (max 18 words).
+   - "sections": 2 to 3 short titled mini-sections, each with a crisp 2-4 word Egyptian "head" and 2 to 4 ultra-short scannable "points" (each point max 1-2 short lines, crisp and clear, using natural Egyptian Arabic connectors like يعني، عشان كده، خد بالك).
+5. Merge closely related sub-points on the same slide into ONE rich, well-structured card instead of splitting one idea into tiny fragmented cards.
 6. NEVER output markdown symbols (*, **, #, backticks).
 ${opts.notes ? `7. Student focus instructions: ${opts.notes}` : ""}
 Return strictly valid JSON only.`;
@@ -49,7 +51,7 @@ ${paceNote}
 ${prevContext ? `PREVIOUS SLIDES CONTEXT (for smooth continuity):\n${prevContext}\n` : ""}
 STRICT RULES:
 - STRICT SLIDE ORDER: Cover EVERY teaching slide from Slide ${slides[0].n} to Slide ${slides[slides.length - 1].n} in exact ascending order. NEVER skip Slide ${slides[0].n} or any middle slide!
-- NEVER translate slide bullets literally like Google Translate! First explain the big picture in natural Egyptian Arabic like ChatGPT sitting next to the student (2-3 short connected paragraphs using يعني، عشان كده، تخيلها كده، خد بالك — NOT fragmented robotic bullets), and NEVER translate medical terms into formal classical Arabic dictionary names (ممنوع: العضلة الحرقفية القطنية، المدور الصغير، الارتفاق، المئينات).
+- NEVER translate slide bullets literally like Google Translate, and NEVER write dense walls of paragraphs! Organize every card into 1 crisp summary line + 2-3 titled mini-sections with short scannable Egyptian bullet points (ممنوع الفصحى القاموسية زي العضلة الحرقفية القطنية، المدور الصغير، الارتفاق، المئينات).
 - TABLE PRESERVATION: If a slide has a comparison or classification table, keep ALL key rows/categories clearly.
 - Keep English medical terms cleanly in English script inside Arabic text (NO unnecessary parentheses, NO markdown *, #, or backticks).
 - Return JSON ONLY:
@@ -61,7 +63,11 @@ STRICT RULES:
       "cat": "CONCEPT" | "MECHANISM" | "CLASSIFICATION" | "CLINICAL",
       "title_ar": "عنوان مصري واضح وجذاب يختصر فكرة السلايد",
       "en_points": ["Accurate concise English key point 1 from the slide", "Key point 2"],
-      "ar": "شرح مصري طبيعي وسلس جداً (زي شات جي بي تي) يفهم طالب سنة أولى إيه الفكرة دي وليه بتحصل، متقسم لفقرات قصيرة مريحة بـ \\n بدون ترجمة حرفية جافة.",
+      "summary_ar": "الفكرة كلها في جملة واحدة قصيرة ومباشرة (أقل من 18 كلمة).",
+      "sections": [
+        { "head": "عنوان فرعي قصير (2-4 كلمات)", "points": ["نقطة قصيرة وواضحة في سطر واحد", "نقطة تانية مبنية عليها"] },
+        { "head": "عنوان فرعي تاني", "points": ["نقطة قصيرة", "نتيجة واضحة"] }
+      ],
       "simple_ar": "تشبيه أو خلاصة عملية في سطر أو سطرين تثبت الفكرة في دماغ الطالب للأبد.",
       "exam_tip": "نقطة امتحان عملية وواضحة جداً (أو نص فاضي لو مفيش تريكة حقيقية)."
     }
@@ -81,7 +87,7 @@ ${modeNote}
 ${prevContext ? `PREVIOUS SLIDES CONTEXT (for smooth continuity):\n${prevContext}\n` : ""}
 CRITICAL RULES:
 1. STRICT SLIDE ORDER: Cover EVERY teaching slide from Slide ${slides[0].n} to Slide ${slides[slides.length - 1].n} in exact ascending order. NEVER skip ANY slide!
-2. NEVER write dry Google-Translate lists ("تخرج العضلة من... تنزل أليافها... يغذيها عصبياً...") and NEVER use classical Arabic dictionary medical names (ممنوع نهائياً: العضلة الحرقفية القطنية، المدور الصغير، الارتفاق، المنشأ والمغرز)! Keep exact English medical terms (Iliopsoas, Lesser trochanter, Origin, Insertion, Femoral nerve, Flexion), FIRST help the 1st-year student PICTURE where it is and WHY it does what it does in warm connected Egyptian paragraphs (big picture first, then how/why), THEN put the exact clean English exam facts in "steps" (e.g. Origin: ..., Insertion: ..., Nerve supply: ..., Action: ...) and 1 memorable real-body/worked example in "example_ar"!
+2. NEVER write dry Google-Translate lists ("تخرج العضلة من... تنزل أليافها... يغذيها عصبياً..."), NEVER write dense walls of paragraphs, and NEVER use classical Arabic dictionary medical names (ممنوع نهائياً: العضلة الحرقفية القطنية، المدور الصغير، الارتفاق، المنشأ والمغرز)! Keep exact English medical terms (Iliopsoas, Lesser trochanter, Origin, Insertion, Femoral nerve, Flexion). Put the big picture in 1 crisp "summary_ar" sentence, break the explanation into 2-3 crisp titled "sections" with short 1-line Egyptian "points", put exact English exam facts in "steps" (Origin: ..., Insertion: ..., Nerve supply: ..., Action: ...), and give 1 real-body/worked example in "example_ar"!
 3. NEVER omit formulas, numbers, anatomical attachments, nerve supply, actions, or pathway sequences.
 4. Keep English terms, formulas, and steps in clean English script; NEVER output markdown symbols (*, **, #, backticks).
 5. Return JSON ONLY:
@@ -94,7 +100,11 @@ CRITICAL RULES:
       "title_ar": "عنوان مصري واضح يفتح النفس للفهم",
       "en_points": ["Core English fact/formula/attachment from the slide", "Second key English point"],
       "steps": ["Step 1 / Origin or Given", "Step 2 / Insertion or Formula", "Step 3 / Nerve Supply or Result"],
-      "ar": "شرح مصري طبيعي وواضح جداً (بأسلوب شات جي بي تي) يخلي الطالب يتخيل الفكرة أو العضلة أو القانون بعقله ويفهم ليه بيشتغل كده — بدون ترجمة حرفية مملة.",
+      "summary_ar": "الفكرة كلها في جملة واحدة قصيرة تخليك تتخيلها فوراً.",
+      "sections": [
+        { "head": "عنوان فرعي قصير", "points": ["نقطة قصيرة وواضحة", "نقطة تانية مبسطة"] },
+        { "head": "بتشتغل إزاي / الوظيفة", "points": ["حالة أو خطوة 1", "حالة أو خطوة 2"] }
+      ],
       "example_ar": "مثال عملي من جسمك أو مسألة محلولة خطوة بخطوة بالمصري تثبّت الفهم.",
       "exam_tip": "أهم تريكة امتحان على السلايد ده في جملة طبيعية واضحة."
     }

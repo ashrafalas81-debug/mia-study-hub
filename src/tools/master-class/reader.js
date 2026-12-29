@@ -306,9 +306,26 @@ export function createMcReader({
       ));
     }
 
-    const paraBlock = (c.blocks || []).find(b => b.type === "paragraph");
-    const intuitionTxt = c.intuition_ar || paraBlock?.text || paraBlock?.content || "";
-    if (intuitionTxt) textCol.append(renderMcProseBlocks(intuitionTxt));
+    const hasSections = Array.isArray(c.sections) && c.sections.length > 0;
+    if (c.summary_ar) {
+      textCol.append(el("p", { class: "mc-lead-line", html: formatMcProseHtml(c.summary_ar) }));
+    }
+    if (hasSections) {
+      const secWrap = el("div", { class: "mc-sections-wrap" });
+      for (const sec of c.sections) {
+        const block = el("div", { class: "mc-sec-block" });
+        if (sec.head) block.append(el("div", { class: "mc-sec-head", html: formatMcProseHtml(sec.head) }));
+        const ul = el("ul", { class: "mc-sec-list" });
+        for (const pt of sec.points || []) ul.append(el("li", { html: formatMcProseHtml(pt) }));
+        block.append(ul);
+        secWrap.append(block);
+      }
+      textCol.append(secWrap);
+    } else {
+      const paraBlock = (c.blocks || []).find(b => b.type === "paragraph");
+      const intuitionTxt = c.intuition_ar || paraBlock?.text || paraBlock?.content || "";
+      if (intuitionTxt) textCol.append(renderMcProseBlocks(intuitionTxt));
+    }
 
     if (Array.isArray(c.steps) && c.steps.length) {
       textCol.append(el("div", { class: "mc-steps-box", dir: "ltr" },

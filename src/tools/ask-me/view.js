@@ -294,7 +294,7 @@ export function initAskMeTool(ctx) {
   function appendBotBubble(initialRaw = "…", finalizeImmediately = false, savedMeta = null) {
     $("#ask-welcome").hidden = true;
     const headRow = el("div", { class: "ask-bot-head" },
-      el("span", { text: "🩺 د. ميا — الشرح المبسّط" }),
+      el("span", { text: "دكتورك" }),
       el("small", { text: "اضغط على أي مصطلح إنجليزي لسماع نطقه 🔊" })
     );
     const contentDiv = el("div", { class: "md" });
@@ -411,7 +411,7 @@ export function initAskMeTool(ctx) {
     if (CHAT_HISTORY.length > 34) CHAT_HISTORY = CHAT_HISTORY.slice(-34);
 
     const botUi = appendBotBubble("دكتورك بيكتبلك…", false);
-    $("#ask-status").textContent = "⚡ د. ميا بيكتب الرد دلوقتي…";
+    $("#ask-status").textContent = "دكتورك بيكتب الرد…";
     let latestRenderedText = "";
     try {
       // HIGH-QUALITY SMART MEMORY: Keep full 8-turn context while stripping old duplicate RAG text from turns older than last 2 (saves ~45% input tokens with ZERO quality loss!)

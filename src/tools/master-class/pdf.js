@@ -49,11 +49,23 @@ export async function renderMcBook(data, diagramUrlMap = new Map()) {
       el("div", { class: "mc-cat-pill", text: cleanPrintText(c.category || "CONCEPT") })
     ));
 
-    if (c.intuition_ar || c.analogy_ar) {
+    if (c.summary_ar || (Array.isArray(c.sections) && c.sections.length) || c.intuition_ar || c.analogy_ar) {
       const pCard = el("div", { class: "mc-card" },
-        el("div", { class: "mc-card-title", text: "الشرح الفهمي ببساطة" }),
-        c.intuition_ar ? el("p", { class: "mc-p", html: fmt(c.intuition_ar) }) : null
+        el("div", { class: "mc-card-title", text: "الشرح الفهمي ببساطة" })
       );
+      if (c.summary_ar) pCard.append(el("p", { class: "mc-lead-line", style: "margin-bottom:8px;", html: fmt(c.summary_ar) }));
+      if (Array.isArray(c.sections) && c.sections.length) {
+        for (const sec of c.sections) {
+          const blk = el("div", { style: "margin-bottom:8px;" });
+          if (sec.head) blk.append(el("div", { style: "font-weight:700;color:#1E1B4B;font-size:13.8px;margin-bottom:3px;", html: fmt(sec.head) }));
+          blk.append(el("ul", { style: "margin:0;padding-right:18px;font-size:13.6px;line-height:1.62;color:#1E293B;" },
+            ...(sec.points || []).map(pt => el("li", { html: fmt(pt) }))
+          ));
+          pCard.append(blk);
+        }
+      } else if (c.intuition_ar) {
+        pCard.append(el("p", { class: "mc-p", html: fmt(c.intuition_ar) }));
+      }
       if (c.analogy_ar) pCard.append(el("div", { class: "mc-pdf-analogy", html: `<b>ببساطة:</b> ${fmt(c.analogy_ar)}` }));
       flowDoc.append(pCard);
     }

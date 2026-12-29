@@ -70,9 +70,7 @@ export function createInlineAskDrawer({
     ensureFastAskContext();
     await syncInlineAskSlideUI(slideNum);
 
-    $("#iask-status").textContent = conceptTitle
-      ? `${conceptTitle.slice(0, 44)} · اضغط على أي كلمة إنجليزي للترجمة`
-      : `Slide ${iaskSlide} · اضغط على أي كلمة إنجليزي للترجمة`;
+    $("#iask-status").textContent = `Slide ${iaskSlide}`;
 
     const msgBox = $("#iask-messages");
     if (!iaskBusy) {
@@ -94,10 +92,10 @@ export function createInlineAskDrawer({
           }
         }
       } else {
-        msgBox.append(el("div", { class: "mc-card", style: "background:#F8FAFC;border-color:#E2E8F0;font-size:13.5px;line-height:1.65;color:#1E293B;" },
-          el("b", { style: "display:block;margin-bottom:3px;color:#0F172A;", text: `السؤال مرتبط بـ Slide ${iaskSlide}` }),
-          el("span", { text: "اسأل عن أي نقطة أو رسمة في السلايد وهبسطهالك فوراً من غير ما تخرج من مكانك." })
-        ));
+        msgBox.append(el("div", {
+          style: "text-align:center;color:#64748B;font-size:13.5px;padding:34px 16px;line-height:1.7;",
+          html: `اسأل في أي نقطة في <b dir="ltr" style="color:#0F172A;">Slide ${iaskSlide}</b> وهبسطهالك باختصار ذكي.`
+        }));
       }
     }
     msgBox.scrollTop = msgBox.scrollHeight;
@@ -157,7 +155,7 @@ export function createInlineAskDrawer({
       });
       const res = await streamAskOR({
         settings: getSettings(),
-        systemText: getBaseSystem() + "\n(ملاحظة للنافذة السريعة: رد بتبسيط عميق وواضح في سطور مركّزة بدون سطر FOLLOWUPS.)",
+        systemText: getBaseSystem() + "\n(ملاحظة للنافذة السريعة: رد باختصار ذكي جداً ومرتّب في نقاط قصيرة بعناوين، بدون مقدمات أو حشو أو سطر FOLLOWUPS.)",
         historyMessages: apiHistory,
         maxTokens: 1500,
         signal: iaskAbort.signal,
@@ -177,7 +175,7 @@ export function createInlineAskDrawer({
         appState.picked.job.chatHistory = getHistory().map(m => ({ role: m.role, content: typeof m.content === "string" ? (m.display || m.content) : (m.display || ""), display: m.display, meta: m.meta || null }));
         await store.saveJob(appState.picked.job, true);
       }
-      $("#iask-status").textContent = `Slide ${iaskSlide} · اضغط على أي كلمة إنجليزي للترجمة`;
+      $("#iask-status").textContent = `Slide ${iaskSlide}`;
     } catch (e) {
       if (e.name === "AbortError") botMd.innerHTML = renderAskMarkdown(latestTxt || "(تم الإيقاف)", false);
       else botMd.innerHTML = `<div style="color:#B91C1C;font-weight:700;">❌ ${escapeHtml(e.message || "تعذّر الاتصال بالدكتور")}</div>`;
