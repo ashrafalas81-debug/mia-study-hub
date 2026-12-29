@@ -1,5 +1,6 @@
-// ==================== SMART PLAN: FOCUSED MICRO-LOOP SESSION RUNNER ====================
+// ==================== SMART PLAN v3.0: BILINGUAL STRUCTURED FOCUS SESSION ====================
 import { el, toast } from "../../core/dom-utils.js";
+import { speakEn, makeSpkBtn } from "../../core/speech.js";
 import { openJobPdfDoc } from "../../core/storage.js";
 import { getSlideImageUrl } from "../../core/vision-ocr.js";
 import { SMART_CATS, formatSmartHtml, stripSmartMarkers } from "./engine.js";
@@ -11,29 +12,91 @@ function fmtTime(sec) {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+function buildEnglishFactBlock(item) {
+  const wrap = el("div", { class: `sm-en-block cat-${item.cat || "term"}` });
+
+  // 1. Comparison Table (side-by-side when structured compare data exists)
+  if (item.cat === "compare" && item.compare?.rows?.length) {
+    const tbl = el("table", { class: "sm-cmp-tbl", dir: "ltr" },
+      el("thead", {}, el("tr", {},
+        el("th", { text: "Feature" }),
+        el("th", { text: item.compare.a }),
+        el("th", { text: item.compare.b })
+      )),
+      el("tbody", {}, ...item.compare.rows.map(r =>
+        el("tr", {},
+          el("td", { class: "sm-cmp-asp", text: r.aspect || "—" }),
+          el("td", { text: r.a || "—" }),
+          el("td", { text: r.b || "—" })
+        )
+      ))
+    );
+    wrap.append(
+      el("div", { class: "sm-en-block-hdr" },
+        el("span", { text: `⚖️ Comparison: ${item.compare.a} vs ${item.compare.b}` }),
+        item.en_fact ? makeSpkBtn(item.en_fact, "اسمع النطق بالإنجليزي") : null
+      ),
+      tbl
+    );
+    return wrap;
+  }
+
+  // 2. Cause → Mechanism → Result visual flow
+  if (item.cat === "cause" && item.flow?.cause && item.flow?.result) {
+    const steps = el("div", { class: "sm-flow-chain", dir: "ltr" },
+      el("div", { class: "sm-flow-step c" }, el("small", { text: "CAUSE" }), el("span", { text: item.flow.cause })),
+      item.flow.mechanism ? el("div", { class: "sm-flow-arrow", text: "→" }) : null,
+      item.flow.mechanism ? el("div", { class: "sm-flow-step m" }, el("small", { text: "HOW" }), el("span", { text: item.flow.mechanism })) : null,
+      el("div", { class: "sm-flow-arrow", text: "→" }),
+      el("div", { class: "sm-flow-step r" }, el("small", { text: "RESULT" }), el("span", { text: item.flow.result }))
+    );
+    wrap.append(
+      el("div", { class: "sm-en-block-hdr" },
+        el("span", { text: "🔗 Cause & Effect (English)" }),
+        item.en_fact ? makeSpkBtn(item.en_fact, "اسمع النطق بالإنجليزي") : null
+      ),
+      item.en_fact ? el("div", { class: "sm-en-fact-txt", dir: "ltr", lang: "en", text: item.en_fact }) : null,
+      steps
+    );
+    return wrap;
+  }
+
+  // 3. Term / Exam Fact clear English block
+  const hdrTxt = item.cat === "exam"
+    ? "🎯 High-Yield Exam Fact (English)"
+    : item.cat === "compare"
+      ? "⚖️ Key Difference (English)"
+      : "📖 Core Fact (English)";
+
+  const txt = item.en_fact || "";
+  if (!txt) return null;
+  wrap.append(
+    el("div", { class: "sm-en-block-hdr" },
+      el("span", { text: hdrTxt }),
+      makeSpkBtn(txt, "اسمع الجملة بالإنجليزي")
+    ),
+    el("div", { class: "sm-en-fact-txt", dir: "ltr", lang: "en", text: txt })
+  );
+  return wrap;
+}
+
 export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onOpenPdf }) {
   let rootEl = null;
   let planData = null;
   let queue = [];
   let curIdx = 0;
   let secondsPerItem = 120;
+  let enableCheckpoints = true;
   let categoryFilter = "all";
   let isDailyReview = false;
   let itemTimerId = null;
   let itemRemSec = 0;
   let sessionStartTs = 0;
   let results = { answered: 0, correct: 0, wrongItems: [], bookmarkedIds: new Set() };
-  let pendingCheckpoint = null;
 
   const checkpointRenderer = createCheckpointRenderer({
-    onComplete: () => {
-      pendingCheckpoint = null;
-      advanceAfterCheckpoint();
-    },
-    onSkip: () => {
-      pendingCheckpoint = null;
-      advanceAfterCheckpoint();
-    }
+    onComplete: () => advanceAfterCheckpoint(),
+    onSkip: () => advanceAfterCheckpoint()
   });
 
   function stopItemTimer() {
@@ -52,20 +115,11 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
   }
 
   function shouldTriggerCheckpointAfter(idx) {
-    if (isDailyReview || categoryFilter !== "all") return null;
+    if (!enableCheckpoints || isDailyReview || categoryFilter !== "all") return null;
     const completedCount = idx + 1;
+    if (completedCount >= queue.length) return null;
     const cps = planData?.checkpoints || [];
-    const match = cps.find(c => c.after_count === completedCount);
-    if (match) return match;
-    if (completedCount % 5 === 0 && completedCount < queue.length) {
-      const titles = queue.slice(Math.max(0, completedCount - 5), completedCount).map(x => stripSmartMarkers(x.title_ar));
-      return {
-        after_count: completedCount,
-        question_ar: `بصوتك أو في سطرين، إزاي الـ 5 معلومات دول بيرتبطوا ببعض (${titles.slice(0, 3).join(" ← ")})؟`,
-        key_points: titles.slice(0, 3)
-      };
-    }
-    return null;
+    return cps.find(c => c.after_count === completedCount) || null;
   }
 
   function goNext() {
@@ -75,7 +129,6 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     }
     const cp = shouldTriggerCheckpointAfter(curIdx);
     if (cp) {
-      pendingCheckpoint = cp;
       renderCheckpointView(cp);
       return;
     }
@@ -92,17 +145,12 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     const cpNum = Math.max(1, Math.ceil((curIdx + 1) / 5));
 
     const topBar = el("div", { class: "sm-focus-top" },
-      el("button", {
-        type: "button",
-        class: "studio-ghost-btn",
-        text: "→ الخريطة",
-        onclick: () => { stop(); onExitToMap?.(); }
-      }),
+      el("button", { type: "button", class: "studio-ghost-btn", text: "→ الخريطة", onclick: () => { stop(); onExitToMap?.(); } }),
       el("div", { class: "sm-focus-prog-wrap" },
-        el("div", { class: "sm-focus-prog-lbl", text: `محطة ربط بعد ${curIdx + 1} من ${queue.length} معلومات` }),
+        el("div", { class: "sm-focus-prog-lbl", text: `وقفة مراجعة بعد ${curIdx + 1} من ${queue.length}` }),
         el("div", { class: "sm-prog-track" }, el("div", { class: "sm-prog-fill", style: `width:${pct}%` }))
       ),
-      el("span", { class: "sm-timer-pill", text: "🎙️ تثبيت" })
+      el("span", { class: "sm-timer-pill", text: "🧠 مراجعة" })
     );
 
     const cpMount = el("div", {});
@@ -112,7 +160,7 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     checkpointRenderer.renderCheckpointCard(cpMount, {
       checkpoint: cp,
       recentItems: recent,
-      indexLabel: `محطة ${cpNum}`
+      indexLabel: `وقفة ${cpNum}`
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -134,11 +182,15 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
       src: imgUrl,
       alt: `Slide ${slideNum}`,
       class: "sm-slide-thumb",
-      title: "اضغط لتكبير السلايد"
+      title: "اضغط لتكبير السلايد بملء الشاشة"
     });
-    im.onclick = () => im.classList.toggle("zoomed");
+    const zoomHint = el("span", { class: "sm-thumb-hint", text: `Slide ${slideNum} · اضغط للتكبير 🔍` });
+    im.onclick = () => {
+      const zoomed = im.classList.toggle("zoomed");
+      zoomHint.textContent = zoomed ? "اضغط للتصغير" : `Slide ${slideNum} · اضغط للتكبير 🔍`;
+    };
     slotEl.innerHTML = "";
-    slotEl.append(im);
+    slotEl.append(im, zoomHint);
     slotEl.hidden = false;
   }
 
@@ -161,7 +213,6 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     const bookmarkBtn = el("button", {
       type: "button",
       class: "sm-bm-btn" + (isBookmarked ? " active" : ""),
-      title: "ثبّت المعلومة للمراجعة بكرة",
       text: isBookmarked ? "📌 مثبّتة" : "📌 راجعها بكرة",
       onclick: () => {
         if (results.bookmarkedIds.has(item.id)) {
@@ -180,12 +231,7 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     });
 
     const topBar = el("div", { class: "sm-focus-top" },
-      el("button", {
-        type: "button",
-        class: "studio-ghost-btn",
-        text: "→ الخريطة",
-        onclick: () => { stop(); onExitToMap?.(); }
-      }),
+      el("button", { type: "button", class: "studio-ghost-btn", text: "→ الخريطة", onclick: () => { stop(); onExitToMap?.(); } }),
       el("div", { class: "sm-focus-prog-wrap" },
         el("div", { class: "sm-focus-prog-lbl", text: `${isDailyReview ? "مراجعة اليوم · " : ""}معلومة ${curIdx + 1} من ${queue.length}` }),
         el("div", { class: "sm-prog-track" }, el("div", { class: "sm-prog-fill", style: `width:${pct}%` }))
@@ -193,7 +239,6 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
       timerPill
     );
 
-    const thumbSlot = el("div", { class: "sm-thumb-slot", hidden: true });
     const askBtn = el("button", {
       type: "button",
       class: "tm-ask-slide-btn",
@@ -201,19 +246,43 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
       onclick: () => ctx.openInlineAsk({
         slideNum: item.slide,
         conceptTitle: item.title_ar,
-        contextSnippet: (item.explain_points || []).join(" · "),
+        contextSnippet: [item.en_fact || "", item.explain_ar || ""].join(" — "),
         prefill: `بسّطلي النقطة دي بمثال سهل: «${stripSmartMarkers(item.title_ar)}»`,
         autoSend: true
       })
     });
 
-    const pointsList = el("ul", { class: "sm-points-list" },
-      ...(item.explain_points || []).map(pt => el("li", { html: formatSmartHtml(pt) }))
-    );
+    // STEP 1: Structured English-First Fact Block (Definition / Comparison Table / Cause-Effect Flow / Exam Fact)
+    const enBlock = buildEnglishFactBlock(item);
 
+    // STEP 2: Plain Egyptian Explanation + Key Terms Glossary Pills
+    const explainText = item.explain_ar || (Array.isArray(item.explain_points) ? item.explain_points.join(" · ") : "");
+    const explainBlock = explainText
+      ? el("div", { class: "sm-explain-block" },
+          el("div", { class: "sm-explain-lbl", text: "💡 الشرح بالمصري البسيط" }),
+          el("div", { class: "sm-explain-txt", html: formatSmartHtml(explainText) })
+        )
+      : null;
+
+    const termsBlock = item.key_terms?.length
+      ? el("div", { class: "sm-terms-grid" }, ...item.key_terms.map(t =>
+          el("div", { class: "sm-term-pill" },
+            el("span", { class: "sm-term-en", dir: "ltr", lang: "en" },
+              el("span", { class: "sm-en-term", text: t.en }),
+              makeSpkBtn(t.en, "اسمع النطق")
+            ),
+            el("span", { class: "sm-term-ar", text: t.ar })
+          )
+        ))
+      : null;
+
+    // STEP 3: Readable Slide Image (full-width expandable!)
+    const thumbSlot = el("div", { class: "sm-thumb-slot", hidden: true });
+
+    // STEP 4: "How will you be asked about this in the exam?" (ENGLISH MCQ!)
     const revealMount = el("div", { class: "sm-reveal-mount" });
     const nextLabel = shouldTriggerCheckpointAfter(curIdx)
-      ? "🎙️ محطة الربط الصوتي ←"
+      ? "🧠 وقفة مراجعة سريعة ←"
       : (curIdx >= queue.length - 1 ? "إنهاء الخطة وعرض النتيجة 🏆" : "المعلومة التالية ←");
 
     const showTrickAndNext = (whyHtml = "", isWrong = false) => {
@@ -238,11 +307,14 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
       }));
     };
 
+    const qData = item.quiz;
+    const qStem = qData?.q_en || qData?.q || "";
+    const qOpts = qData?.options_en || qData?.options || [];
     const quizBox = el("div", { class: "sm-quiz-box" });
     const skipLink = el("button", {
       type: "button",
       class: "sm-skip-link",
-      text: "أظهر تريكاية الامتحان مباشرة ▾",
+      text: "أظهر الإجابة والتريكاية مباشرة ▾",
       onclick: () => {
         recordItemMastered();
         skipLink.hidden = true;
@@ -250,43 +322,65 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
       }
     });
 
-    if (item.quiz?.q && Array.isArray(item.quiz.options) && item.quiz.options.length >= 2) {
+    if (qStem && qOpts.length >= 2) {
+      const arTrBox = qData?.q_ar
+        ? el("div", { class: "sm-quiz-qar", hidden: true, html: `<b>🌐 الترجمة:</b> ${formatSmartHtml(qData.q_ar)}` })
+        : null;
+      const trBtn = arTrBox
+        ? el("button", {
+            type: "button", class: "sm-q-tr-btn", text: "🌐 ترجم السؤال",
+            onclick: () => {
+              arTrBox.hidden = !arTrBox.hidden;
+              trBtn.textContent = arTrBox.hidden ? "🌐 ترجم السؤال" : "إخفاء الترجمة";
+            }
+          })
+        : null;
+
       quizBox.append(
-        el("div", { class: "sm-quiz-hdr", text: "⚡ اختبر فهمك فوراً" }),
-        el("div", { class: "sm-quiz-q", html: formatSmartHtml(item.quiz.q) })
+        el("div", { class: "sm-quiz-hdr-row" },
+          el("span", { class: "sm-quiz-hdr", text: "🎯 هتتسأل عنها إزاي في الامتحان؟" }),
+          el("div", { style: "display:flex;align-items:center;gap:6px;" },
+            trBtn,
+            makeSpkBtn(qStem, "اسمع السؤال بالإنجليزي")
+          )
+        ),
+        el("div", { class: "sm-quiz-q", dir: "ltr", lang: "en", text: qStem }),
+        arTrBox
       );
+
       const optBtns = [];
       let answeredThis = false;
-      item.quiz.options.forEach((optTxt, oi) => {
+      qOpts.forEach((optTxt, oi) => {
         const b = el("button", {
           type: "button",
           class: "sm-opt-btn",
+          dir: "ltr",
           onclick: () => {
             if (answeredThis) return;
             answeredThis = true;
             stopItemTimer();
             skipLink.hidden = true;
             results.answered += 1;
-            const ok = oi === item.quiz.answer;
+            const ok = oi === qData.answer;
             optBtns.forEach((ob, bi) => {
               ob.disabled = true;
-              if (bi === item.quiz.answer) ob.classList.add("right");
+              if (bi === qData.answer) ob.classList.add("right");
               else if (bi === oi) ob.classList.add("wrong");
             });
             recordItemMastered();
             if (ok) {
               results.correct += 1;
               if (isDailyReview) removeReviewItem(item.id);
-              showTrickAndNext(`<b>✓ برافو!</b> ${formatSmartHtml(item.quiz.why_ar || "")}`, false);
+              showTrickAndNext(`<b>✓ إجابة صح!</b> ${formatSmartHtml(qData.why_ar || "")}`, false);
             } else {
               if (!results.wrongItems.some(w => w.id === item.id)) results.wrongItems.push(item);
               addReviewItem(item, planData?.title || item.lectureTitle);
-              showTrickAndNext(`<b>✕ ركّز فيها — اتضافت لمراجعة اليوم:</b> ${formatSmartHtml(item.quiz.why_ar || "")}`, true);
+              showTrickAndNext(`<b>✕ الإجابة الصح: <bdi dir="ltr">${stripSmartMarkers(qOpts[qData.answer] || "")}</bdi></b> — ${formatSmartHtml(qData.why_ar || "")}`, true);
             }
           }
         },
           el("span", { class: "sm-opt-ltr", text: "ABC"[oi] || "•" }),
-          el("span", { style: "flex:1;", html: formatSmartHtml(optTxt) })
+          el("span", { style: "flex:1;", lang: "en", text: optTxt })
         );
         optBtns.push(b);
         quizBox.append(b);
@@ -305,7 +399,9 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
         el("div", { style: "display:flex;align-items:center;gap:6px;" }, bookmarkBtn, askBtn)
       ),
       el("h3", { class: "sm-item-title", html: formatSmartHtml(item.title_ar) }),
-      pointsList,
+      enBlock,
+      explainBlock,
+      termsBlock,
       thumbSlot,
       quizBox,
       skipLink,
@@ -315,7 +411,7 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     rootEl.innerHTML = "";
     rootEl.append(el("div", { class: "sm-focus-shell" }, topBar, card));
 
-    // Lazy slide diagram preview if this slide has a diagram
+    // Lazy load readable slide image when slide exists & has diagram/content
     const picked = ctx.getPicked?.();
     const slideMeta = picked?.analyzedPages?.[item.slide - 1] || picked?.job?.pages?.[item.slide - 1];
     if (picked?.job?.id && (slideMeta?.hasDiagram || slideMeta?.slideType === "pure_image")) {
@@ -376,8 +472,7 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
         el("div", { class: "sm-done-actions" },
           results.wrongItems.length
             ? el("button", {
-                type: "button",
-                class: "sm-start-btn",
+                type: "button", class: "sm-start-btn",
                 text: `🎯 راجع أخطائي فقط (${results.wrongItems.length})`,
                 onclick: () => {
                   const retryItems = results.wrongItems.slice();
@@ -387,7 +482,8 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
                     categoryFilter: "all",
                     secondsPerItem,
                     startIndex: 0,
-                    isDailyReview: true
+                    isDailyReview: true,
+                    enableCheckpoints: false
                   });
                 }
               })
@@ -401,12 +497,17 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     );
   }
 
-  function start({ container, planData: pd, categoryFilter: cat = "all", secondsPerItem: secs = 120, startIndex = 0, isDailyReview: daily = false }) {
+  function start({
+    container, planData: pd, categoryFilter: cat = "all",
+    secondsPerItem: secs = 120, startIndex = 0,
+    isDailyReview: daily = false, enableCheckpoints: cpOn = true
+  }) {
     stop();
     rootEl = container;
     planData = pd;
     categoryFilter = cat || "all";
     secondsPerItem = Math.max(0, Number(secs) || 0);
+    enableCheckpoints = Boolean(cpOn);
     isDailyReview = Boolean(daily);
     queue = (categoryFilter === "all" ? (pd?.items || []) : (pd?.items || []).filter(i => i.cat === categoryFilter)).slice();
     if (!queue.length) {
@@ -417,7 +518,6 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     curIdx = Math.max(0, Math.min(queue.length - 1, Number(startIndex) || 0));
     sessionStartTs = Date.now();
     results = { answered: 0, correct: 0, wrongItems: [], bookmarkedIds: new Set() };
-    pendingCheckpoint = null;
     renderCurrentItem();
   }
 

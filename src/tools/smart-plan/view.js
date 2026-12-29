@@ -1,4 +1,4 @@
-// ==================== TOOL: SMART MASTERY PLAN — ORCHESTRATOR & X-RAY BLUEPRINT ====================
+// ==================== TOOL: SMART MASTERY PLAN v3.0 — ORCHESTRATOR & X-RAY BLUEPRINT ====================
 import { $, el, toast } from "../../core/dom-utils.js";
 import { store } from "../../core/storage.js";
 import { requireApiAccess } from "../../core/ai-client.js";
@@ -20,6 +20,7 @@ export function initSmartPlanTool(ctx) {
   let CURRENT_PLAN = null;
   let selectedSeconds = 120;
   let selectedCat = "all";
+  let enableCheckpoints = true;
 
   const saveProgress = async (prog) => {
     const picked = ctx.getPicked();
@@ -55,13 +56,12 @@ export function initSmartPlanTool(ctx) {
     container.hidden = false;
     container.className = "sm-daily-strip";
 
-    const info = el("div", { class: "sm-daily-info" },
+    container.append(el("div", { class: "sm-daily-info" },
       el("span", { class: "sm-streak-badge", text: `🔥 ${stats.streak} يوم متتالي` }),
       dueItems.length
         ? el("span", { class: "sm-daily-txt", text: `عندك ${dueItems.length} معلومة للمراجعة النهارده` })
         : el("span", { class: "sm-daily-txt", text: `أنجزت ${stats.todayDone} معلومة النهارده` })
-    );
-    container.append(info);
+    ));
 
     if (dueItems.length) {
       container.append(el("button", {
@@ -70,20 +70,14 @@ export function initSmartPlanTool(ctx) {
         text: `ابدأ مراجعة اليوم (${dueItems.length}) ←`,
         onclick: () => {
           setStage("#view-zt", "studio");
-          const root = $("#sm-studio-root");
           sessionRunner.start({
-            container: root,
-            planData: {
-              title: "مراجعة اليوم",
-              from: 1,
-              to: 1,
-              items: dueItems,
-              checkpoints: []
-            },
+            container: $("#sm-studio-root"),
+            planData: { title: "مراجعة اليوم", from: 1, to: 1, items: dueItems, checkpoints: [] },
             categoryFilter: "all",
             secondsPerItem: 60,
             startIndex: 0,
-            isDailyReview: true
+            isDailyReview: true,
+            enableCheckpoints: false
           });
         }
       }));
@@ -103,41 +97,53 @@ export function initSmartPlanTool(ctx) {
     if (selectedCat !== "all" && !counts[selectedCat]) selectedCat = "all";
     const stats = getDailyStats();
     const dueCount = getDueReviewItems().length;
+    const isOldV2 = (planData.version || 2) < 3;
+    const totalSlidesInRange = Math.max(1, (planData.to || 1) - (planData.from || 1) + 1);
+    const coveredSlides = planData.coveredSlides || new Set(planData.items.map(it => it.slide)).size;
 
-    // Top studio bar
     const topBar = el("div", { class: "studio-top-bar no-print" },
       el("div", { class: "studio-bar-right" },
         el("span", { class: "studio-pill-counter", text: `خطة SMART · سلايد ${planData.from}–${planData.to}` }),
         stats.streak > 0 ? el("span", { class: "sm-streak-badge sm", text: `🔥 ${stats.streak}` }) : null,
-        el("button", { type: "button", class: "studio-ghost-btn", text: "جزء آخر", onclick: () => setStage("#view-zt", "setup") })
+        el("button", { type: "button", class: "studio-ghost-btn", text: "إعادة بناء / جزء آخر", onclick: () => setStage("#view-zt", "setup") })
       ),
       el("div", { class: "studio-bar-left" },
-        el("button", {
-          type: "button", class: "studio-pdf-btn", text: "تحميل PDF",
-          onclick: () => downloadSmartDirectPdf(planData, ctx.getPicked()?.title)
-        }),
-        el("button", {
-          type: "button", class: "studio-ghost-btn", text: "طباعة",
-          onclick: () => triggerSmartPrintPdf(planData, ctx.getPicked()?.title)
-        })
+        el("button", { type: "button", class: "studio-pdf-btn", text: "تحميل PDF", onclick: () => downloadSmartDirectPdf(planData, ctx.getPicked()?.title) }),
+        el("button", { type: "button", class: "studio-ghost-btn", text: "طباعة", onclick: () => triggerSmartPrintPdf(planData, ctx.getPicked()?.title) })
       )
     );
+
+    const upgradeBanner = isOldV2
+      ? el("div", { class: "sm-daily-strip", style: "background:#EEF2FF;border-color:#818CF8;" },
+          el("div", { class: "sm-daily-info" },
+            el("span", { style: "font-size:13px;font-weight:700;color:#312E81;", text: "✨ دي نسخة قديمة — اضغط تحديث للنسخة الجديدة (English First + أسئلة إنجليزي + فحص أعمق لكل سلايد)." })
+          ),
+          el("button", {
+            type: "button", class: "sm-daily-btn", style: "background:#4338CA;", text: "حدّث الخطة الآن ←",
+            onclick: () => { setStage("#view-zt", "setup"); $("#zt-run")?.click(); }
+          })
+        )
+      : null;
 
     const dailyBox = el("div", { hidden: true });
     if (dueCount > 0) renderDailyStrip(dailyBox);
 
-    // Big-picture Overview
     const overviewCard = el("div", { class: "sm-overview-card" },
       el("div", { class: "sm-overview-lbl", text: "🧭 نظرة عامة على المحاضرة قبل ما تبدأ" }),
-      el("p", { class: "sm-overview-txt", html: formatSmartHtml(planData.overview_ar || `خطة متسلسلة من ${counts.total} معلومة أساسية عشان تقفّل المحاضرة بالفهم والتطبيق.`) })
+      el("p", { class: "sm-overview-txt", html: formatSmartHtml(planData.overview_ar || `خطة متسلسلة من ${counts.total} معلومة أساسية عشان تقفّل المحاضرة بالفهم والتطبيق.`) }),
+      el("div", { class: "sm-cov-pill", text: `✓ تم استخراج ${counts.total} معلومة دقيقة من ${coveredSlides} من أصل ${totalSlidesInRange} سلايد تعليمي` })
     );
 
-    // X-Ray Knowledge Map (4 clickable category cards)
     const catCards = [];
     const syncSelections = () => {
       catCards.forEach(({ key, card }) => card.classList.toggle("active", selectedCat === key));
       root.querySelectorAll(".sm-cat-chip").forEach(ch => ch.classList.toggle("active", ch.dataset.cat === selectedCat));
       root.querySelectorAll(".sm-time-chip").forEach(ch => ch.classList.toggle("active", Number(ch.dataset.secs) === selectedSeconds));
+      const cpBtn = root.querySelector("#sm-cp-toggle");
+      if (cpBtn) {
+        cpBtn.classList.toggle("active", enableCheckpoints);
+        cpBtn.textContent = enableCheckpoints ? "🧠 وقفة مراجعة كل 5 معلومات: مفعّلة ✓" : "🧠 وقفة مراجعة كل 5 معلومات: متوقفة";
+      }
       const runCount = selectedCat === "all" ? counts.total : (counts[selectedCat] || 0);
       const cta = root.querySelector("#sm-start-session-btn");
       if (cta) {
@@ -157,10 +163,7 @@ export function initSmartPlanTool(ctx) {
         class: "sm-xray-card" + (n === 0 ? " empty" : ""),
         style: `--sm-cat-color:${m.color};--sm-cat-bg:${m.bg};`,
         disabled: n === 0,
-        onclick: () => {
-          selectedCat = (selectedCat === key) ? "all" : key;
-          syncSelections();
-        }
+        onclick: () => { selectedCat = (selectedCat === key) ? "all" : key; syncSelections(); }
       },
         el("div", { class: "sm-xray-top" },
           el("span", { class: "sm-xray-ico", text: m.icon }),
@@ -181,7 +184,6 @@ export function initSmartPlanTool(ctx) {
       xrayGrid
     );
 
-    // 2-Tap Config Card
     const timeRow = el("div", { class: "sm-chip-row" },
       ...TIMER_CHOICES.map(tc => el("button", {
         type: "button",
@@ -213,6 +215,14 @@ export function initSmartPlanTool(ctx) {
       }));
     }
 
+    const cpToggle = el("button", {
+      type: "button",
+      id: "sm-cp-toggle",
+      class: "sm-chip active",
+      style: "margin-top:10px;",
+      onclick: () => { enableCheckpoints = !enableCheckpoints; syncSelections(); }
+    });
+
     const resumeIdx = Number(planData.progress?.lastIdx) || 0;
     const canResume = resumeIdx > 0 && resumeIdx < planData.items.length;
 
@@ -221,6 +231,7 @@ export function initSmartPlanTool(ctx) {
       timeRow,
       el("div", { class: "sm-cfg-lbl", style: "margin-top:12px;", text: "2. عاوز تبدأ بإيه؟" }),
       el("div", { class: "sm-chip-row" }, ...catChips),
+      cpToggle,
       el("div", { class: "sm-config-cta" },
         el("button", {
           type: "button",
@@ -232,7 +243,8 @@ export function initSmartPlanTool(ctx) {
             planData,
             categoryFilter: selectedCat,
             secondsPerItem: selectedSeconds,
-            startIndex: 0
+            startIndex: 0,
+            enableCheckpoints
           })
         }),
         canResume
@@ -245,14 +257,14 @@ export function initSmartPlanTool(ctx) {
                 planData,
                 categoryFilter: "all",
                 secondsPerItem: selectedSeconds,
-                startIndex: resumeIdx
+                startIndex: resumeIdx,
+                enableCheckpoints
               })
             })
           : null
       )
     );
 
-    // Collapsible visual roadmap
     const roadmapList = el("div", { class: "sm-roadmap-list" });
     const cpSlots = new Set((planData.checkpoints || []).map(c => c.after_count));
     planData.items.forEach(it => {
@@ -264,16 +276,16 @@ export function initSmartPlanTool(ctx) {
         el("span", { class: "sm-rm-slide", dir: "ltr", text: `S${it.slide}` })
       ));
       if (cpSlots.has(it.num)) {
-        roadmapList.append(el("div", { class: "sm-roadmap-cp", text: `🎙️ محطة ربط وتثبيت بالصوت (بعد معلومة #${it.num})` }));
+        roadmapList.append(el("div", { class: "sm-roadmap-cp", text: `🧠 وقفة مراجعة سريعة (بعد معلومة #${it.num})` }));
       }
     });
 
     const roadmapDetails = el("details", { class: "sm-roadmap-details" },
-      el("summary", { text: `🗺️ عرض تسلسل الخطة الكامل (${counts.total} معلومة + ${(planData.checkpoints || []).length} محطات صوتية)` }),
+      el("summary", { text: `🗺️ عرض تسلسل الخطة الكامل (${counts.total} معلومة)` }),
       roadmapList
     );
 
-    root.append(topBar, dailyBox, overviewCard, xraySection, configCard, roadmapDetails);
+    root.append(topBar, ...(upgradeBanner ? [upgradeBanner] : []), dailyBox, overviewCard, xraySection, configCard, roadmapDetails);
     syncSelections();
   }
 
@@ -328,8 +340,8 @@ export function initSmartPlanTool(ctx) {
       setStage("#view-zt", "loading");
       const loader = mountStudioLoader($("#zt-loader-mount"), {
         worldKey: "zt",
-        title: `جاري بناء خطة SMART (${from}–${to})…`,
-        milestones: ["تصنيف معلومات المحاضرة", "توليد الأسئلة والتريكات", "تجهيز محطات الربط الصوتي"],
+        title: `جاري فحص السلايدات بعمق (${from}–${to})…`,
+        milestones: ["تفكيك كل معلومة من كل سلايد", "صياغة المقارنات والأسئلة الإنجليزي", "تجهيز تريكات الامتحان"],
         onCancel: () => ctx.abortActiveTool()
       });
 
