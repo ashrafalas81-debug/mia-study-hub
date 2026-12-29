@@ -11,7 +11,7 @@ import { appState, createToolAbortController, abortActiveTool } from "../state.j
 
 import { initTranslateMeTool } from "../tools/translate-me/view.js";
 import { initMasterClassTool } from "../tools/master-class/view.js";
-import { initZatounaTool } from "../tools/zatouna/view.js";
+import { initSmartPlanTool } from "../tools/smart-plan/view.js";
 import { initTestMeTool } from "../tools/test-me/view.js";
 import { initAskMeTool } from "../tools/ask-me/view.js";
 
@@ -43,12 +43,13 @@ if ($("#btn-copy-link")) {
   };
 }
 
-let translateMeTool, masterClassTool, zatounaTool, testMeTool, askMeTool;
+let translateMeTool, masterClassTool, smartPlanTool, testMeTool, askMeTool;
 
 // 1. Wire shell controllers
 let libraryUI;
 const router = createRouter({
   getTestMeTool: () => testMeTool,
+  getSmartPlanTool: () => smartPlanTool,
   refreshVocabAvailability,
   renderRecentLecturesOnGate: () => libraryUI?.renderRecentLecturesOnGate()
 });
@@ -120,7 +121,7 @@ masterClassTool = initMasterClassTool({
   syncAllRangeUIs: rangeSplitter.syncAllRangeUIs,
   openInlineAsk: opts => askMeTool.openInlineAskDrawer(opts)
 });
-zatounaTool = initZatounaTool({
+smartPlanTool = initSmartPlanTool({
   getPicked: () => appState.picked,
   getRangeState: () => appState.range,
   setRangeSelection: rangeSplitter.setRangeSelection,
@@ -160,8 +161,8 @@ $("#hub-go-mc").onclick = async () => {
   }
 };
 
-if ($("#hub-go-zt")) $("#hub-go-zt").onclick = () => zatounaTool.openZatounaView();
-if ($("#mc-jump-zt")) $("#mc-jump-zt").onclick = () => zatounaTool.openZatounaView();
+if ($("#hub-go-zt")) $("#hub-go-zt").onclick = () => smartPlanTool.openSmartView();
+if ($("#mc-jump-zt")) $("#mc-jump-zt").onclick = () => smartPlanTool.openSmartView();
 
 $("#hub-go-ex").onclick = () => {
   if (!appState.picked) { router.showView("view-hub"); return; }

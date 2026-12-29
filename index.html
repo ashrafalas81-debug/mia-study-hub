@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles/base.css" />
   <link rel="stylesheet" href="styles/tools/translate-me.css" />
   <link rel="stylesheet" href="styles/tools/master-class.css" />
-  <link rel="stylesheet" href="styles/tools/zatouna.css" />
+  <link rel="stylesheet" href="styles/tools/smart-plan.css" />
   <link rel="stylesheet" href="styles/tools/test-me.css" />
   <link rel="stylesheet" href="styles/tools/ask-me.css" />
   <link rel="stylesheet" href="styles/print.css" />
@@ -262,15 +262,15 @@
           <div class="tool-card portal-zt" id="hub-go-zt">
             <div class="tool-top">
               <span class="portal-icon-well" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c5-1.5 8-5.8 8-12-4.5 0-8 2.2-9.8 5.5"/><path d="M12 20c-5-1.5-8-5.8-8-12 4.5 0 8 2.2 9.8 5.5"/><path d="M12 20V8.5"/><circle cx="12" cy="5.5" r="2" fill="currentColor" stroke="none"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M13 3.2 11 12h4l-3 8.8"/></svg>
               </span>
               <div class="tool-badges">
                 <span class="tool-saved" id="badge-zt" hidden>✓ جاهزة</span>
-                <span class="tool-tag">✨ خلاصة + تسميع</span>
+                <span class="tool-tag">⚡ نظام SMART</span>
               </div>
             </div>
-            <div class="tool-title-row"><div class="tool-title">الزتونة</div><span class="tool-en-sub">El-Zatouna</span></div>
-            <div class="tool-desc">خلاصة المحاضرة في محطات مترابطة ومفاتيح الامتحان ووضع التسميع</div>
+            <div class="tool-title-row"><div class="tool-title">تقفيل المحاضرة</div><span class="tool-en-sub">SMART Plan</span></div>
+            <div class="tool-desc">خريطة المحاضرة + مذاكرة بمؤقت وسؤال فوري + تسميع صوتي كل 5 معلومات</div>
             <span class="portal-cta"><span>افتح</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
           </div>
 
@@ -546,22 +546,23 @@
       </div>
     </section>
 
-    <!-- ==================== ROOM 5: EL-ZATOUNA (3 STRICTLY ISOLATED SCREENS + MAGAZINE STUDIO) ==================== -->
+    <!-- ==================== ROOM 5: SMART MASTERY PLAN (3 STRICTLY ISOLATED SCREENS) ==================== -->
     <section id="view-zt" hidden>
       <!-- STAGE 1: CLEAN SETUP CARD ONLY -->
       <div id="zt-stage-setup" data-stage="setup">
         <div class="setup-stage-card">
+          <div id="sm-daily-strip" hidden></div>
           <div class="setup-badge-row">
             <span class="setup-world-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c5-1.5 8-5.8 8-12-4.5 0-8 2.2-9.8 5.5"/><path d="M12 20c-5-1.5-8-5.8-8-12 4.5 0 8 2.2 9.8 5.5"/><path d="M12 20V8.5"/><circle cx="12" cy="5.5" r="2" fill="currentColor" stroke="none"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M13 3.2 11 12h4l-3 8.8"/></svg>
             </span>
             <div style="display:flex;gap:6px;align-items:center;">
               <span id="zt-cost-pill" class="cost-inline-pill dev-only dev-inline">💰 $0.0000</span>
               <span id="zt-saved-pill" class="scan-save-pill" hidden>✓ محفوظة</span>
             </div>
           </div>
-          <h2 class="setup-title">الزتونة</h2>
-          <p class="setup-sub">خلاصة المحاضرة في محطات مترابطة مع تحديد مفاتيح الامتحان</p>
+          <h2 class="setup-title">تقفيل المحاضرة · SMART</h2>
+          <p class="setup-sub">خريطة ذكية لمعلومات المحاضرة مع مؤقت وسؤال فوري ومحطات ربط صوتي</p>
 
           <div id="zt-range-panel" class="clean-range-box">
             <div class="clean-range-head">
@@ -580,10 +581,10 @@
           </div>
 
           <button id="zt-run" class="setup-cta-btn" type="button">
-            <span>استخرج الزتونة</span>
+            <span>ابنِ خطة التقفيل</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
           </button>
-          <button id="zt-open-saved-btn" class="secondary" type="button" hidden style="width:100%;margin-top:8px;">فتح الزتونة المحفوظة فوراً ←</button>
+          <button id="zt-open-saved-btn" class="secondary" type="button" hidden style="width:100%;margin-top:8px;">فتح خطة SMART المحفوظة فوراً ←</button>
         </div>
       </div>
 
@@ -597,33 +598,10 @@
         </div>
       </div>
 
-      <!-- STAGE 3: PURE MAGAZINE SUMMARY STUDIO ONLY -->
+      <!-- STAGE 3: SMART X-RAY BLUEPRINT + ACTIVE FOCUS LOOP + CHECKPOINTS -->
       <div id="zt-stage-studio" data-stage="studio" hidden>
-        <div id="zt-toolbar" class="studio-top-bar no-print">
-          <div class="studio-bar-right" id="zt-filters">
-            <button type="button" class="studio-ghost-btn zt-fbtn active" data-zf="all">الكل</button>
-            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="exam">مواضع الأسئلة</button>
-            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="compare">التفريقات</button>
-            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="cause_res">السببيات</button>
-            <button type="button" class="studio-ghost-btn zt-fbtn" data-zf="def">التعريفات</button>
-          </div>
-          <div class="studio-bar-left">
-            <button type="button" class="studio-ghost-btn" id="zt-occlude-btn">وضع التسميع</button>
-            <button type="button" class="studio-ghost-btn" id="zt-edit-setup">جزء آخر</button>
-            <button type="button" class="studio-pdf-btn" id="zt-direct-pdf">تحميل PDF</button>
-            <button type="button" class="studio-ghost-btn" id="zt-print-btn">طباعة / PDF نصي</button>
-          </div>
-        </div>
-        <p class="hint small" id="zt-dl-status" style="margin:0 0 8px;text-align:center;"></p>
-        <div id="zt-qa-strip" hidden></div>
-
-        <div id="zt-station-dots" class="deck-dots-bar no-print"></div>
-        <div id="zt-stage" class="no-print"></div>
-        <div id="zt-deck-nav" class="deck-nav-footer no-print" hidden>
-          <button type="button" class="deck-nav-btn prev" id="zt-prev-sec">→ المحطة السابقة</button>
-          <span class="deck-nav-pos" id="zt-nav-pos">1 / 1</span>
-          <button type="button" class="deck-nav-btn next" id="zt-next-sec">المحطة التالية ←</button>
-        </div>
+        <div id="sm-studio-root" class="no-print"></div>
+        <p class="hint small" id="zt-dl-status" style="margin:8px 0 0;text-align:center;"></p>
       </div>
     </section>
 
@@ -996,7 +974,7 @@
         </div>
         <div class="iask-qchips">
           <button type="button" class="iask-qchip" data-iq="بسطلي الفكرة دي في نقاط قصيرة جداً ومختصرة">بسّطها</button>
-          <button type="button" class="iask-qchip" data-iq="إيه زتونة السلايد ده في 3 نقط بس؟">الزتونة</button>
+          <button type="button" class="iask-qchip" data-iq="إيه خلاصة السلايد ده في 3 نقط بس؟">الخلاصة</button>
           <button type="button" class="iask-qchip" data-iq="إيه تركة الامتحان المهمة هنا؟">نقطة امتحان</button>
           <button type="button" class="iask-qchip" data-iq="اسألني سؤال MCQ واحد سريع هنا واستنى إجابتي">اسألني</button>
         </div>

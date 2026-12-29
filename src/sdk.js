@@ -8,7 +8,8 @@
  *   import {
  *     translateMe,
  *     masterClass,
- *     zatouna,
+ *     smartPlan,
+  zatouna,
  *     testMe,
  *     askMe,
  *     core
@@ -17,7 +18,7 @@
 
 import * as translateMeEngine from "./tools/translate-me/engine.js";
 import * as masterClassEngine from "./tools/master-class/engine.js";
-import * as zatounaEngine from "./tools/zatouna/engine.js";
+import * as smartPlanEngine from "./tools/smart-plan/engine.js";
 import * as testMeEngine from "./tools/test-me/engine.js";
 import * as askMeEngine from "./tools/ask-me/engine.js";
 
@@ -37,7 +38,8 @@ export const SDK_VERSION = "2.0.0";
 /** Namespaced pure AI engines for all 5 flagship MIA Study tools */
 export const translateMe = translateMeEngine;
 export const masterClass = masterClassEngine;
-export const zatouna = zatounaEngine;
+export const smartPlan = smartPlanEngine;
+export const zatouna = smartPlanEngine;
 export const testMe = testMeEngine;
 export const askMe = askMeEngine;
 
@@ -59,6 +61,7 @@ export default {
   version: SDK_VERSION,
   translateMe,
   masterClass,
+  smartPlan,
   zatouna,
   testMe,
   askMe,

@@ -58,12 +58,12 @@ export function createRangeSplitter({ onTmRangeChange } = {}) {
       const estMc = (count * 0.00045).toFixed(4);
       const estZt = (count * 0.00026).toFixed(4);
       const estEx = (Math.min(20, Math.max(10, count)) * 0.00022).toFixed(4);
-      $("#hub-est-cost").textContent = `💰 التكلفة التقريبية (${from}–${to}): ترجم لي ~$${estTm} · اشرح لي ~$${estMc} · الزتونة ~$${estZt} · اختبرني ~$${estEx}`;
+      $("#hub-est-cost").textContent = `💰 التكلفة التقريبية (${from}–${to}): ترجم لي ~$${estTm} · اشرح لي ~$${estMc} · SMART ~$${estZt} · اختبرني ~$${estEx}`;
     }
 
     const partKey = `${from}-${to}`;
     const hasSavedMc = Boolean(appState.picked?.job?.mcParts?.[partKey]?.concepts?.length);
-    const hasSavedZt = Boolean(appState.picked?.job?.ztParts?.[partKey]?.nodes?.length);
+    const hasSavedZt = Boolean(appState.picked?.job?.smartParts?.[partKey]?.items?.length);
     if ($("#mc-open-saved-btn")) $("#mc-open-saved-btn").hidden = !hasSavedMc;
     if ($("#zt-open-saved-btn")) $("#zt-open-saved-btn").hidden = !hasSavedZt;
 
@@ -73,12 +73,12 @@ export function createRangeSplitter({ onTmRangeChange } = {}) {
       $("#mc-run").innerHTML = `<span>${hasSavedMc ? `إعادة توليد الشرح (${from}–${to})` : `اشرح الجزء (${from}–${to})`}</span>${arrowSvg}`;
     }
     if ($("#zt-run") && !$("#zt-run").disabled) {
-      $("#zt-run").innerHTML = `<span>${hasSavedZt ? `إعادة استخراج الزتونة (${from}–${to})` : `استخرج زتونة (${from}–${to})`}</span>${arrowSvg}`;
+      $("#zt-run").innerHTML = `<span>${hasSavedZt ? `إعادة بناء خطة SMART (${from}–${to})` : `ابنِ خطة SMART (${from}–${to})`}</span>${arrowSvg}`;
     }
 
     const doneTmSet = appState.picked?.job?.id ? new Set(await store.doneSlides(appState.picked.job.id)) : new Set();
     const mcParts = appState.picked?.job?.mcParts || {};
-    const ztParts = appState.picked?.job?.ztParts || {};
+    const ztParts = appState.picked?.job?.smartParts || {};
 
     const renderGroup = prefix => {
       const sizesBox = $(`#${prefix}-range-sizes`);
@@ -94,7 +94,7 @@ export function createRangeSplitter({ onTmRangeChange } = {}) {
         : prefix === "mc"
           ? Boolean(mcParts[fullKey]?.concepts?.length)
           : prefix === "zt"
-            ? Boolean(ztParts[fullKey]?.nodes?.length)
+            ? Boolean(ztParts[fullKey]?.items?.length)
             : false;
 
       partsBox.append(el("button", {
@@ -121,7 +121,7 @@ export function createRangeSplitter({ onTmRangeChange } = {}) {
           } else if (prefix === "mc") {
             isDone = Boolean(mcParts[key]?.concepts?.length);
           } else if (prefix === "zt") {
-            isDone = Boolean(ztParts[key]?.nodes?.length);
+            isDone = Boolean(ztParts[key]?.items?.length);
           }
 
           partsBox.append(el("button", {

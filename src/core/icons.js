@@ -9,7 +9,7 @@ export const ICONS = {
 
   mcWorld: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 8.5 12 14l10-5.5L12 3Z"/><path d="M6 11v5.2c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8V11"/><path d="M21 9.5V15"/><circle cx="21" cy="16.5" r="1.2" fill="currentColor" stroke="none"/></svg>`,
 
-  ztWorld: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20c5-1.5 8-5.8 8-12-4.5 0-8 2.2-9.8 5.5"/><path d="M12 20c-5-1.5-8-5.8-8-12 4.5 0 8 2.2 9.8 5.5"/><path d="M12 20V8.5"/><circle cx="12" cy="5.5" r="2" fill="currentColor" stroke="none"/></svg>`,
+  ztWorld: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M13 3.2 11 12h4l-3 8.8"/></svg>`,
 
   exWorld: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6.2v5.4c0 4.9 3.2 8.9 7.5 10.4 4.3-1.5 7.5-5.5 7.5-10.4V6.2L12 3Z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/></svg>`,
 

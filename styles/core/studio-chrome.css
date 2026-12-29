@@ -201,6 +201,10 @@
       box-shadow: 0 4px 16px rgba(11,37,64,.04); position: sticky; top: 128px;
     }
     @media (max-width: 760px) { .tm-img-box { position: static; } }
+    @media (max-width: 640px) {
+      body.admin-mode header.top { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+      body.admin-mode header.top .top-btns { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+    }
     .tm-img-box img {
       width: 100%; border-radius: 12px; border: 1px solid #E2ECF4; cursor: zoom-in; transition: .2s;
     }

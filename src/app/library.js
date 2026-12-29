@@ -61,7 +61,7 @@ export function createLibraryUI({ activateLectureWorkspace, showView }) {
         }));
       }
       if (j.mcData?.concepts?.length) pills.push(el("span", { class: "lib-pill done", text: "🎓 كتاب الشرح جاهز" }));
-      if (j.ztData?.nodes?.length) pills.push(el("span", { class: "lib-pill done", text: "🫒 الزتونة جاهزة" }));
+      if (j.smartData?.items?.length) pills.push(el("span", { class: "lib-pill done", text: "⚡ خطة SMART جاهزة" }));
       if (j.examSession?.questions?.length) {
         pills.push(el("span", {
           class: "lib-pill" + (j.examSession.submitted ? " done" : ""),

@@ -10,7 +10,7 @@ const VIEW_TITLES = {
   "job": "عالم ترجم لي",
   "library": "محاضراتي",
   "view-mc": "عالم اشرح لي",
-  "view-zt": "عالم الزتونة",
+  "view-zt": "نظام SMART · تقفيل المحاضرة",
   "view-ex": "ساحة اختبرني",
   "view-ask": "اسأل دكتورك"
 };
@@ -25,7 +25,7 @@ const VIEW_WORLD_MAP = {
   "view-ask": "ask"
 };
 
-export function createRouter({ getTestMeTool, refreshVocabAvailability, renderRecentLecturesOnGate }) {
+export function createRouter({ getTestMeTool, getSmartPlanTool, refreshVocabAvailability, renderRecentLecturesOnGate }) {
   async function syncHubToolBadges() {
     const j = appState.picked?.job;
     $("#badge-tm").hidden = !(j && j.doneCount > 0);
@@ -33,7 +33,7 @@ export function createRouter({ getTestMeTool, refreshVocabAvailability, renderRe
       $("#badge-tm").textContent = j.state === "complete" ? "✓ الكتاب جاهز" : `⚡ ${j.doneCount}/${j.pageCount}`;
     }
     $("#badge-mc").hidden = !(j?.mcData?.concepts?.length);
-    if ($("#badge-zt")) $("#badge-zt").hidden = !(j?.ztData?.nodes?.length);
+    if ($("#badge-zt")) $("#badge-zt").hidden = !(j?.smartData?.items?.length);
     $("#badge-ex").hidden = !(j?.examSession?.questions?.length || j?.weakSlides?.length);
     if (j?.examSession?.questions?.length && !j.examSession.submitted) {
       $("#badge-ex").textContent = "⚡ استكمال لجنة";
@@ -51,6 +51,7 @@ export function createRouter({ getTestMeTool, refreshVocabAvailability, renderRe
     const ex = getTestMeTool?.();
     ex?.stopExamTimer();
     ex?.closeExamFullscreen();
+    getSmartPlanTool?.()?.stopActiveSession?.();
   }
 
   function showView(v) {

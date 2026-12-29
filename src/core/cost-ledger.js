@@ -4,7 +4,7 @@ import { $, el, safeLS } from "./dom-utils.js";
 export const COST_CATEGORIES = {
   tm:  { label: "🌐 ترجم لي (Translate Me)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
   mc:  { label: "🎓 اشرح لي (Master Class)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
-  zt:  { label: "🫒 الزتونة (El-Zatouna)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
+  zt:  { label: "⚡ تقفيل المحاضرة (SMART)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
   ex:  { label: "📝 اختبرني (Test Me)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
   ask: { label: "💬 اسأل دكتورك (Ask Me)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
   ocr: { label: "🔍 قراءة الصور والرسومات", calls: 0, inTok: 0, outTok: 0, usd: 0 }
@@ -121,7 +121,7 @@ export function refreshCostBadgesUI() {
     $("#st-cost").textContent = `💰 الترجمة: ${fmtUsd(val)} (~${fmtEgpHint(val)})`;
   }
   if ($("#mc-cost-pill")) $("#mc-cost-pill").textContent = `💰 الشرح: ${fmtUsd(COST_CATEGORIES.mc.usd)} (~${fmtEgpHint(COST_CATEGORIES.mc.usd)})`;
-  if ($("#zt-cost-pill")) $("#zt-cost-pill").textContent = `💰 الزتونة: ${fmtUsd(COST_CATEGORIES.zt.usd)} (~${fmtEgpHint(COST_CATEGORIES.zt.usd)})`;
+  if ($("#zt-cost-pill")) $("#zt-cost-pill").textContent = `💰 SMART: ${fmtUsd(COST_CATEGORIES.zt.usd)} (~${fmtEgpHint(COST_CATEGORIES.zt.usd)})`;
   if ($("#ex-cost-pill")) $("#ex-cost-pill").textContent = `💰 الامتحان: ${fmtUsd(COST_CATEGORIES.ex.usd)} (~${fmtEgpHint(COST_CATEGORIES.ex.usd)})`;
   if ($("#ask-cost-pill")) $("#ask-cost-pill").textContent = `💰 الشات: ${fmtUsd(COST_CATEGORIES.ask.usd)} (~${fmtEgpHint(COST_CATEGORIES.ask.usd)})`;
   if ($("#cost-modal") && !$("#cost-modal").hidden) renderCostModalContent();
