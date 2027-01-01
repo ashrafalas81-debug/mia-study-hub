@@ -196,6 +196,9 @@ export function createMcReader({
     st.activeGroup = groupIdx;
     const grp = st.groups[groupIdx];
     st.deckPos = Math.max(0, Math.min(grp.items.length - 1, cardPos));
+    st.bookData.lastGroup = groupIdx;
+    st.bookData.lastDeckPos = st.deckPos;
+    persistBook(st.bookData);
     const entry = grp.items[st.deckPos];
     const c = entry.c;
     const cid = c.concept_id || `c_${entry.globalIdx}`;

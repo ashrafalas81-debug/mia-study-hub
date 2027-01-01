@@ -53,10 +53,19 @@ export function initTranslateMeTool(ctx) {
       job: appState.current.job,
       openInlineAsk: ctx.openInlineAsk
     });
+    if (appState.current?.job) {
+      appState.current.job.tmLastIdx = TM_CUR_IDX;
+      appState.current.job.tmLastTab = TM_STUDIO_TAB;
+      store.saveJob(appState.current.job, true).catch(() => {});
+    }
   }
 
   function switchTmStudioTab(tab) {
     TM_STUDIO_TAB = tab === "quiz" ? "quiz" : "slides";
+    if (appState.current?.job) {
+      appState.current.job.tmLastTab = TM_STUDIO_TAB;
+      store.saveJob(appState.current.job, true).catch(() => {});
+    }
     $("#tm-tab-slides")?.classList.toggle("active", TM_STUDIO_TAB === "slides");
     $("#tm-tab-quiz")?.classList.toggle("active", TM_STUDIO_TAB === "quiz");
     $("#preview-wrap").hidden = true;
@@ -109,8 +118,10 @@ export function initTranslateMeTool(ctx) {
 
     setStage("#job", "studio");
     updateHead();
-    TM_CUR_IDX = 0;
-    switchTmStudioTab("slides");
+    const savedIdx = Number(job.tmLastIdx);
+    TM_CUR_IDX = Number.isFinite(savedIdx) ? Math.max(0, Math.min(TM_STUDIO_SLIDES.length - 1, savedIdx)) : 0;
+    const savedTab = job.tmLastTab === "quiz" && TM_STUDIO_QUIZ.length > 0 ? "quiz" : "slides";
+    switchTmStudioTab(savedTab);
   }
 
   async function openJob(job, start = false) {

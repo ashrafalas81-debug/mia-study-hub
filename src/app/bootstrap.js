@@ -50,6 +50,7 @@ let libraryUI;
 const router = createRouter({
   getTestMeTool: () => testMeTool,
   getSmartPlanTool: () => smartPlanTool,
+  getMasterClassTool: () => masterClassTool,
   refreshVocabAvailability,
   renderRecentLecturesOnGate: () => libraryUI?.renderRecentLecturesOnGate()
 });
@@ -76,7 +77,7 @@ initVocabModalUI();
 upload.bindUploadEvents();
 
 const dropEl = $("#drop");
-$("#btn-back-hub").onclick = () => { router.leaveAll(); router.showView("view-hub"); };
+$("#btn-back-hub").onclick = () => { router.leaveAll(); router.showView("view-hub", { restoreScroll: true }); };
 $("#go-library").onclick = () => { router.leaveAll(); libraryUI.renderLibrary(); router.showView("library"); };
 if ($("#btn-gate-all-lib")) {
   $("#btn-gate-all-lib").onclick = () => { router.leaveAll(); libraryUI.renderLibrary(); router.showView("library"); };
@@ -187,6 +188,22 @@ loadKeys();
 loadAdv();
 refreshCostBadgesUI();
 libraryUI.refreshLibraryBadge();
-window.addEventListener("load", () => {
+window.addEventListener("load", async () => {
   if (hasApiAccess()) ensureLiveModels(false).catch(() => {});
+  // Seamlessly restore the student's exact lecture & tool if they refreshed or switched apps on mobile/iPad
+  const last = router.readLastSession();
+  if (last?.jobId) {
+    try {
+      const savedJob = await store.getJob(last.jobId);
+      if (savedJob) {
+        await upload.activateLectureWorkspace(savedJob);
+        if (last.view === "job") $("#hub-go-tm")?.click();
+        else if (last.view === "view-mc") $("#hub-go-mc")?.click();
+        else if (last.view === "view-zt") $("#hub-go-zt")?.click();
+        else if (last.view === "view-ex") $("#hub-go-ex")?.click();
+        else if (last.view === "view-ask") $("#hub-go-ask")?.click();
+        else router.showView("view-hub");
+      }
+    } catch {}
+  }
 });

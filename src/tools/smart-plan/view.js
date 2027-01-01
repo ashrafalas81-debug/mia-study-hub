@@ -301,7 +301,23 @@ export function initSmartPlanTool(ctx) {
     const saved = picked.job?.smartParts?.[partKey] || picked.job?.smartData;
     if (saved?.items?.length) {
       $("#zt-saved-pill").hidden = false;
-      renderBlueprint(saved);
+      const p = saved.progress;
+      if (p?.activeInSession && Number.isFinite(p.lastIdx) && p.lastIdx >= 0 && p.lastIdx < saved.items.length) {
+        CURRENT_PLAN = saved;
+        selectedSeconds = Number.isFinite(p.secondsPerItem) ? p.secondsPerItem : selectedSeconds;
+        enableCheckpoints = p.enableCheckpoints !== undefined ? Boolean(p.enableCheckpoints) : enableCheckpoints;
+        setStage("#view-zt", "studio");
+        sessionRunner.start({
+          container: $("#sm-studio-root"),
+          planData: saved,
+          categoryFilter: p.categoryFilter || "all",
+          secondsPerItem: selectedSeconds,
+          startIndex: p.lastIdx,
+          enableCheckpoints
+        });
+      } else {
+        renderBlueprint(saved);
+      }
     } else {
       $("#zt-saved-pill").hidden = true;
       setStage("#view-zt", "setup");

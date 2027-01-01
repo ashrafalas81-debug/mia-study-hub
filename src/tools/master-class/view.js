@@ -158,16 +158,18 @@ export function initMasterClassTool(ctx) {
       const doneInGrp = grp.items.filter(it => masteredSet.has(it.c.concept_id || `c_${it.globalIdx}`)).length;
       const isComplete = doneInGrp > 0 && doneInGrp === grp.items.length;
       const sRange = grp.minS === grp.maxS ? `S${grp.minS}` : `S${grp.minS}–S${grp.maxS}`;
-      vlist.append(el("div", { class: "group-row" + (isComplete ? " done" : ""), onclick: () => reader.openGroupReader(gIdx, 0) },
+      const savedPos = (data.lastGroup === gIdx && Number.isFinite(data.lastDeckPos) && data.lastDeckPos > 0 && data.lastDeckPos < grp.items.length) ? data.lastDeckPos : 0;
+      vlist.append(el("div", { class: "group-row" + (isComplete ? " done" : ""), onclick: () => reader.openGroupReader(gIdx, savedPos) },
         el("div", { class: "group-row-main" },
           el("div", { class: "group-row-title" },
             el("b", { text: grp.title }),
             isComplete ? el("span", { class: "group-row-badge done", text: "مكتمل" })
-              : (doneInGrp > 0 ? el("span", { class: "group-row-badge", text: `${doneInGrp}/${grp.items.length}` }) : null)
+              : (savedPos > 0 ? el("span", { class: "group-row-badge", text: `توقفت عند #${savedPos + 1}` })
+                : (doneInGrp > 0 ? el("span", { class: "group-row-badge", text: `${doneInGrp}/${grp.items.length}` }) : null))
           ),
           el("span", { text: `${grp.items.length} نقطة · شرائح ${sRange}` })
         ),
-        el("button", { type: "button", class: "group-row-btn" + (isComplete ? " ghost" : "") }, el("span", { text: isComplete ? "مراجعة" : "ابدأ الآن" }), ico("arrowLeft", "mc-ico sm"))
+        el("button", { type: "button", class: "group-row-btn" + (isComplete ? " ghost" : "") }, el("span", { text: isComplete ? "مراجعة" : (savedPos > 0 ? "استكمال" : "ابدأ الآن") }), ico("arrowLeft", "mc-ico sm"))
       ));
     });
 
@@ -281,5 +283,5 @@ export function initMasterClassTool(ctx) {
     }
   };
 
-  return { displayMasterClassBook, renderMcBook };
+  return { displayMasterClassBook, renderMcBook, closeDeck: () => reader.closeMcDeck() };
 }

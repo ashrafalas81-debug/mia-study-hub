@@ -78,7 +78,17 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     const cpNum = Math.max(1, Math.ceil((curIdx + 1) / 5));
 
     const topBar = el("div", { class: "sm-focus-top" },
-      el("button", { type: "button", id: "sm-back-map-trigger", class: "studio-ghost-btn", text: "→ الخريطة", onclick: () => { stop(); onExitToMap?.(); } }),
+      el("button", {
+        type: "button",
+        id: "sm-back-map-trigger",
+        class: "studio-ghost-btn",
+        text: "→ الخريطة",
+        onclick: () => {
+          stop();
+          if (!isDailyReview) onSaveProgress?.({ activeInSession: false, lastIdx: curIdx });
+          onExitToMap?.();
+        }
+      }),
       el("div", { class: "sm-focus-prog-wrap" },
         el("div", { class: "sm-focus-prog-lbl", text: `وقفة مراجعة بعد ${curIdx + 1} من ${queue.length}` }),
         el("div", { class: "sm-prog-track" }, el("div", { class: "sm-prog-fill", style: `width:${pct}%` }))
@@ -95,6 +105,16 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
       recentItems: recent,
       indexLabel: `وقفة ${cpNum}`
     });
+    if (!isDailyReview && categoryFilter === "all") {
+      onSaveProgress?.({
+        activeInSession: true,
+        lastIdx: curIdx,
+        categoryFilter,
+        secondsPerItem,
+        enableCheckpoints
+      });
+    }
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -164,7 +184,17 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     });
 
     const topBar = el("div", { class: "sm-focus-top" },
-      el("button", { type: "button", id: "sm-back-map-trigger", class: "studio-ghost-btn", text: "→ الخريطة", onclick: () => { stop(); onExitToMap?.(); } }),
+      el("button", {
+        type: "button",
+        id: "sm-back-map-trigger",
+        class: "studio-ghost-btn",
+        text: "→ الخريطة",
+        onclick: () => {
+          stop();
+          if (!isDailyReview) onSaveProgress?.({ activeInSession: false, lastIdx: curIdx });
+          onExitToMap?.();
+        }
+      }),
       el("div", { class: "sm-focus-prog-wrap" },
         el("div", { class: "sm-focus-prog-lbl", text: `${isDailyReview ? "مراجعة اليوم · " : ""}معلومة ${curIdx + 1} من ${queue.length}` }),
         el("div", { class: "sm-prog-track" }, el("div", { class: "sm-prog-fill", style: `width:${pct}%` }))
@@ -370,13 +400,23 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
       }, 1000);
     }
 
+    if (!isDailyReview && categoryFilter === "all") {
+      onSaveProgress?.({
+        activeInSession: true,
+        lastIdx: curIdx,
+        categoryFilter,
+        secondsPerItem,
+        enableCheckpoints
+      });
+    }
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function renderCompletion() {
     stop();
     if (!rootEl) return;
-    if (categoryFilter === "all" && !isDailyReview) onSaveProgress?.({ lastIdx: 0, completedAt: Date.now() });
+    if (categoryFilter === "all" && !isDailyReview) onSaveProgress?.({ activeInSession: false, lastIdx: 0, completedAt: Date.now() });
     const elapsedSec = Math.max(1, Math.round((Date.now() - sessionStartTs) / 1000));
     const acc = results.answered > 0 ? Math.round((results.correct / results.answered) * 100) : 100;
     const stats = getDailyStats();
