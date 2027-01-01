@@ -38,7 +38,11 @@ export function initAskMeTool(ctx) {
   };
   if (fsBtn) {
     fsBtn.onclick = () => {
-      document.body.classList.toggle("ask-fullscreen");
+      const entering = !document.body.classList.contains("ask-fullscreen");
+      document.body.classList.toggle("ask-fullscreen", entering);
+      if (entering) {
+        try { history.pushState({ miaView: "view-ask", miaOverlay: "fs" }, "", location.pathname + location.search); } catch {}
+      }
       syncFsBtn();
     };
   }
