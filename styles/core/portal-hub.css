@@ -25,8 +25,7 @@
     }
     .hero h1 em {
       font-style: normal;
-      background: linear-gradient(135deg, #0284C7 0%, #6366F1 55%, #059669 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
+      color: #0F766E;
     }
     .hero p { margin: 0 auto; max-width: 560px; color: var(--muted); font-size: 15px; line-height: 1.6; }
 
@@ -165,54 +164,45 @@
     }
     @media (max-width: 600px) { .tools-grid { grid-template-columns: 1fr; } }
 
+    /* Calm Editorial Commercial Tool Cards (Crisp White + Refined Per-Tool Icon Well Accent!) */
     .tool-card {
       position: relative; overflow: hidden;
-      background: #fff; border: 1.5px solid var(--portal-border, #E2ECF4);
-      border-radius: 20px; padding: 18px 18px 16px;
+      background: #FFFFFF; border: 1px solid #E2E8F0;
+      border-radius: 18px; padding: 18px 18px 16px;
       cursor: pointer; text-align: right;
-      display: flex; flex-direction: column; gap: 8px;
-      box-shadow: 0 4px 16px rgba(11,37,64,.045);
-      transition: transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease, border-color .22s ease;
+      display: flex; flex-direction: column; gap: 7px;
+      box-shadow: 0 2px 10px rgba(15,23,42,.035);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
     }
-    .tool-card::before {
-      content: ""; position: absolute; inset: 0; opacity: .55; pointer-events: none;
-      background: var(--portal-bg, linear-gradient(145deg, #FFFFFF 45%, #F8FAFC 100%));
-      transition: opacity .22s ease;
-    }
+    .tool-card::before { display: none; }
     .tool-card > * { position: relative; z-index: 1; }
     .tool-card:hover {
-      transform: translateY(-4px);
-      border-color: var(--portal-accent, #0284C7);
-      box-shadow: 0 16px 34px var(--portal-shadow, rgba(2,132,199,.16));
+      transform: translateY(-2px);
+      border-color: var(--portal-accent, #0F766E);
+      box-shadow: 0 12px 26px rgba(15,23,42,.08);
     }
-    .tool-card:hover::before { opacity: .95; }
 
-    /* Individual World Portal Palettes */
+    /* Refined Desaturated Editorial Accents */
     .tool-card.portal-tm {
-      --portal-accent:#0284C7; --portal-accent2:#06B6D4; --portal-border:#BAE6FD;
-      --portal-bg:linear-gradient(145deg, #FFFFFF 35%, #E0F2FE 100%);
-      --portal-shadow:rgba(2,132,199,.18); --portal-tag-bg:#E0F2FE; --portal-tag-fg:#0369A1;
+      --portal-accent:#0369A1; --portal-accent2:#0284C7;
+      --portal-shadow:rgba(3,105,161,.16); --portal-tag-bg:#F0F9FF; --portal-tag-fg:#0369A1;
     }
     .tool-card.portal-mc {
-      --portal-accent:#4F46E5; --portal-accent2:#7C3AED; --portal-border:#C7D2FE;
-      --portal-bg:linear-gradient(145deg, #FFFFFF 35%, #EDE9FE 100%);
-      --portal-shadow:rgba(79,70,229,.18); --portal-tag-bg:#EEF2FF; --portal-tag-fg:#4338CA;
+      --portal-accent:#4338CA; --portal-accent2:#4F46E5;
+      --portal-shadow:rgba(67,56,202,.16); --portal-tag-bg:#EEF2FF; --portal-tag-fg:#4338CA;
     }
     .tool-card.portal-zt {
       grid-column: 1 / -1;
-      --portal-accent:#047857; --portal-accent2:#10B981; --portal-border:#A7F3D0;
-      --portal-bg:linear-gradient(135deg, #FFFFFF 28%, #ECFDF5 72%, #FEFCE8 100%);
-      --portal-shadow:rgba(4,120,87,.18); --portal-tag-bg:#FEF3C7; --portal-tag-fg:#92400E;
+      --portal-accent:#047857; --portal-accent2:#059669;
+      --portal-shadow:rgba(4,120,87,.16); --portal-tag-bg:#ECFDF5; --portal-tag-fg:#047857;
     }
     .tool-card.portal-ex {
-      --portal-accent:#E11D48; --portal-accent2:#F97316; --portal-border:#FECDD3;
-      --portal-bg:linear-gradient(145deg, #FFFFFF 35%, #FFF1F2 100%);
-      --portal-shadow:rgba(225,29,72,.16); --portal-tag-bg:#FFE4E6; --portal-tag-fg:#BE123C;
+      --portal-accent:#BE123C; --portal-accent2:#E11D48;
+      --portal-shadow:rgba(190,18,60,.16); --portal-tag-bg:#FFF1F2; --portal-tag-fg:#BE123C;
     }
     .tool-card.portal-ask {
-      --portal-accent:#0F766E; --portal-accent2:#0EA5E9; --portal-border:#99F6E4;
-      --portal-bg:linear-gradient(145deg, #FFFFFF 35%, #CCFBF1 100%);
-      --portal-shadow:rgba(15,118,110,.18); --portal-tag-bg:#CCFBF1; --portal-tag-fg:#0F766E;
+      --portal-accent:#0F766E; --portal-accent2:#0D9488;
+      --portal-shadow:rgba(15,118,110,.16); --portal-tag-bg:#F0FDFA; --portal-tag-fg:#0F766E;
     }
 
     .tool-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }

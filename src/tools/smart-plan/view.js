@@ -105,10 +105,10 @@ export function initSmartPlanTool(ctx) {
       el("div", { class: "studio-bar-right" },
         el("span", { class: "studio-pill-counter", text: `خطة SMART · سلايد ${planData.from}–${planData.to}` }),
         stats.streak > 0 ? el("span", { class: "sm-streak-badge sm", text: `🔥 ${stats.streak}` }) : null,
-        el("button", { type: "button", class: "studio-ghost-btn", text: "إعادة بناء / جزء آخر", onclick: () => setStage("#view-zt", "setup") })
+        el("button", { type: "button", id: "sm-edit-range-trigger", class: "studio-ghost-btn", text: "إعادة بناء / جزء آخر", onclick: () => setStage("#view-zt", "setup") })
       ),
       el("div", { class: "studio-bar-left" },
-        el("button", { type: "button", class: "studio-pdf-btn", text: "تحميل PDF", onclick: () => downloadSmartDirectPdf(planData, ctx.getPicked()?.title) }),
+        el("button", { type: "button", id: "sm-pdf-trigger", class: "studio-pdf-btn", text: "تحميل PDF", onclick: () => downloadSmartDirectPdf(planData, ctx.getPicked()?.title) }),
         el("button", { type: "button", class: "studio-ghost-btn", text: "طباعة", onclick: () => triggerSmartPrintPdf(planData, ctx.getPicked()?.title) })
       )
     );

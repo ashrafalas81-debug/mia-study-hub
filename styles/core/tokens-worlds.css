@@ -8,42 +8,30 @@
       --shadow-md:0 10px 30px rgba(11,37,64,.08);
     }
 
-    /* ==================== 5 DISTINCT WORLD ATMOSPHERES (CALM NOTION/AMBOSS BASE) ==================== */
+    /* ==================== 5 HARMONIOUS EDITORIAL MEDICAL WORLD PALETTES ==================== */
     body[data-world="hub"] {
-      --world-accent:#0284C7; --world-accent-2:#6366F1; --world-soft:#E0F2FE; --world-bg:#F8FAFC;
-      background:
-        radial-gradient(900px 360px at 50% -120px, rgba(2,132,199,.07), transparent 68%),
-        #F8FAFC;
+      --world-accent:#0F766E; --world-accent-2:#0D9488; --world-soft:#F0FDFA; --world-bg:#F8FAFC;
+      background: #F8FAFC;
     }
     body[data-world="tm"] {
-      --world-accent:#0284C7; --world-accent-2:#06B6D4; --world-soft:#E0F2FE; --world-bg:#F8FAFC;
-      background:
-        radial-gradient(900px 360px at 50% -120px, rgba(2,132,199,.08), transparent 68%),
-        #F8FAFC;
+      --world-accent:#0369A1; --world-accent-2:#0284C7; --world-soft:#F0F9FF; --world-bg:#F8FAFC;
+      background: #F8FAFC;
     }
     body[data-world="mc"] {
-      --world-accent:#4F46E5; --world-accent-2:#7C3AED; --world-soft:#EEF2FF; --world-bg:#F8FAFC;
-      background:
-        radial-gradient(900px 360px at 50% -120px, rgba(79,70,229,.08), transparent 68%),
-        #F8FAFC;
+      --world-accent:#4338CA; --world-accent-2:#4F46E5; --world-soft:#EEF2FF; --world-bg:#F8FAFC;
+      background: #F8FAFC;
     }
     body[data-world="zt"] {
-      --world-accent:#047857; --world-accent-2:#10B981; --world-soft:#ECFDF5; --world-bg:#F8FAFC;
-      background:
-        radial-gradient(900px 360px at 50% -120px, rgba(4,120,87,.08), transparent 68%),
-        #F8FAFC;
+      --world-accent:#047857; --world-accent-2:#059669; --world-soft:#ECFDF5; --world-bg:#F8FAFC;
+      background: #F8FAFC;
     }
     body[data-world="ex"] {
-      --world-accent:#E11D48; --world-accent-2:#F97316; --world-soft:#FFF1F2; --world-bg:#F8FAFC;
-      background:
-        radial-gradient(900px 360px at 50% -120px, rgba(225,29,72,.07), transparent 68%),
-        #F8FAFC;
+      --world-accent:#BE123C; --world-accent-2:#E11D48; --world-soft:#FFF1F2; --world-bg:#F8FAFC;
+      background: #F8FAFC;
     }
     body[data-world="ask"] {
-      --world-accent:#0F766E; --world-accent-2:#0EA5E9; --world-soft:#CCFBF1; --world-bg:#F8FAFC;
-      background:
-        radial-gradient(900px 360px at 50% -120px, rgba(15,118,110,.08), transparent 68%),
-        #F8FAFC;
+      --world-accent:#0F766E; --world-accent-2:#0D9488; --world-soft:#F0FDFA; --world-bg:#F8FAFC;
+      background: #F8FAFC;
     }
 
     * { box-sizing: border-box; }
@@ -104,50 +92,60 @@
     .brand b { color: var(--navy); font-size: 14.5px; letter-spacing: .2px; font-weight: 700; }
     .brand span { color: var(--world-accent); font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Compact Quick World Switcher Dock (Appears inside any tool!) */
-    .world-switcher {
-      display: flex; align-items: center; gap: 4px; padding: 3px;
-      background: rgba(15,45,74,.05); border: 1px solid rgba(15,45,74,.07);
-      border-radius: 99px; overflow-x: auto; max-width: 100%;
+    /* STRICT INSIDE-TOOL HEADER ISOLATION: hide global hub buttons inside any tool so ZERO clutter leaks! */
+    body:not([data-world="hub"]) #go-library,
+    body:not([data-world="hub"]) #btn-open-vocab {
+      display: none !important;
     }
-    .ws-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      border: 0; background: transparent; color: var(--muted);
-      padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
-      cursor: pointer; white-space: nowrap; transition: all .18s ease;
+    body.ask-fullscreen header.top,
+    body.ask-fullscreen #mobile-world-dock {
+      display: none !important;
     }
-    .ws-pill:hover { color: var(--navy); background: rgba(255,255,255,.75); }
-    .ws-pill .ws-ico { width: 15px; height: 15px; display: inline-flex; }
-    .ws-pill .ws-ico svg { width: 100%; height: 100%; }
-    .ws-pill.active { color: #fff; box-shadow: 0 3px 10px rgba(11,37,64,.16); }
-    .ws-pill.ws-tm.active { background: linear-gradient(135deg, #0284C7, #06B6D4); }
-    .ws-pill.ws-mc.active { background: linear-gradient(135deg, #4F46E5, #7C3AED); }
-    .ws-pill.ws-zt.active { background: linear-gradient(135deg, #047857, #10B981); }
-    .ws-pill.ws-ex.active { background: linear-gradient(135deg, #E11D48, #F97316); }
-    .ws-pill.ws-ask.active { background: linear-gradient(135deg, #0F766E, #0EA5E9); }
-    @media (max-width: 960px) {
-      .world-switcher { display: none !important; }
-      body:not([data-world="hub"]):not(.in-ask-mode) main { padding-bottom: 108px; }
+
+    /* Dedicated Per-Tool Internal Sub-Nav Dock (Floating Pill on Desktop, Clean Bottom Bar on Mobile) */
+    .world-switcher { display: none !important; }
+    .mobile-world-dock { display: none; }
+    .mobile-world-dock:not([hidden]) {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 45;
+      padding: 6px 10px;
+      background: rgba(255,255,255,.96);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid #E2E8F0; border-radius: 99px;
+      box-shadow: 0 10px 32px rgba(15,23,42,.12);
+      max-width: calc(100vw - 24px);
     }
-    .mobile-world-dock {
-      display: none;
+    .mobile-world-dock .ws-pill.tool-sub-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 0; background: transparent; color: #475569;
+      padding: 7px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: all .15s ease;
     }
-    @media (max-width: 960px) {
+    .mobile-world-dock .ws-pill.tool-sub-pill:hover {
+      background: var(--world-soft); color: var(--world-accent);
+    }
+    .mobile-world-dock .ws-pill.tool-sub-pill.active {
+      background: var(--world-accent); color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15,23,42,.14);
+    }
+    .mobile-world-dock .ws-pill .ws-ico { width: 16px; height: 16px; display: inline-flex; }
+    .mobile-world-dock .ws-pill .ws-ico svg { width: 100%; height: 100%; }
+    body:not([data-world="hub"]):not(.in-ask-mode) main { padding-bottom: 96px; }
+    body.in-ask-mode .mobile-world-dock { display: none !important; }
+
+    @media (max-width: 720px) {
       .mobile-world-dock:not([hidden]) {
-        display: flex; align-items: center; justify-content: space-around; gap: 4px;
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-        padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
-        background: rgba(255,255,255,.94);
-        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-        border-top: 1px solid #E2E8F0;
-        box-shadow: 0 -6px 24px rgba(11,37,64,.08);
+        left: 0; right: 0; bottom: 0; transform: none; max-width: 100%;
+        border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0;
+        justify-content: space-around; gap: 2px;
+        padding: 7px 6px calc(7px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -4px 20px rgba(15,23,42,.08);
       }
-      .mobile-world-dock .ws-pill {
-        flex: 1; flex-direction: column; gap: 2px; padding: 6px 4px;
+      .mobile-world-dock .ws-pill.tool-sub-pill {
+        flex: 1; flex-direction: column; gap: 3px; padding: 6px 4px;
         border-radius: 12px; font-size: 10.5px; line-height: 1.15;
       }
       .mobile-world-dock .ws-pill .ws-ico { width: 18px; height: 18px; }
-      body.in-ask-mode .mobile-world-dock { display: none !important; }
     }
 
     .top-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }

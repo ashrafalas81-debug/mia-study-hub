@@ -200,6 +200,9 @@ export function createInlineAskDrawer({
     $("#iask-close").onclick = closeInlineAskDrawer;
     $("#iask-open-full").onclick = async () => {
       closeInlineAskDrawer(); leaveAll(); showView("view-ask");
+      document.body.classList.add("ask-fullscreen");
+      const lbl = $("#ask-fs-toggle span");
+      if (lbl) lbl.textContent = "تصغير";
       await openOrRestoreAskChat(); await openAskSlideViewer(iaskSlide);
     };
     $("#iask-slide-select").onchange = e => syncInlineAskSlideUI(Number(e.target.value));

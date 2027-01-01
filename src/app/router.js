@@ -7,12 +7,12 @@ const VIEW_IDS = ["view-hub", "job", "library", "view-mc", "view-zt", "view-ex",
 
 const VIEW_TITLES = {
   "view-hub": "استوديو المحاضرات",
-  "job": "عالم ترجم لي",
+  "job": "ترجم لي",
   "library": "محاضراتي",
-  "view-mc": "عالم اشرح لي",
-  "view-zt": "نظام SMART · تقفيل المحاضرة",
-  "view-ex": "ساحة اختبرني",
-  "view-ask": "اسأل دكتورك"
+  "view-mc": "اشرح لي",
+  "view-zt": "تقفيل المحاضرة · SMART",
+  "view-ex": "اختبرني",
+  "view-ask": "دكتور المادة"
 };
 
 const VIEW_WORLD_MAP = {
@@ -57,6 +57,7 @@ export function createRouter({ getTestMeTool, getSmartPlanTool, refreshVocabAvai
   function showView(v) {
     for (const x of VIEW_IDS) $("#" + x).hidden = x !== v;
     document.body.classList.toggle("in-ask-mode", v === "view-ask");
+    if (v !== "view-ask") document.body.classList.remove("ask-fullscreen");
     setActiveWorld(VIEW_WORLD_MAP[v] || "hub");
     $("#btn-back-hub").hidden = (v === "view-hub");
     $("#top-subtitle").textContent = VIEW_TITLES[v] || "";

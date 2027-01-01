@@ -4,80 +4,13 @@ import { speakEn, makeSpkBtn } from "../../core/speech.js";
 import { openJobPdfDoc } from "../../core/storage.js";
 import { getSlideImageUrl } from "../../core/vision-ocr.js";
 import { SMART_CATS, formatSmartHtml, stripSmartMarkers } from "./engine.js";
+import { buildEnglishFactBlock } from "./card-blocks.js";
 import { createCheckpointRenderer } from "./checkpoint.js";
 import { getDailyStats, recordItemMastered, addReviewItem, removeReviewItem } from "./streak.js";
 
 function fmtTime(sec) {
   const s = Math.max(0, Math.floor(sec));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-}
-
-function buildEnglishFactBlock(item) {
-  const wrap = el("div", { class: `sm-en-block cat-${item.cat || "term"}` });
-
-  // 1. Comparison Table (side-by-side when structured compare data exists)
-  if (item.cat === "compare" && item.compare?.rows?.length) {
-    const tbl = el("table", { class: "sm-cmp-tbl", dir: "ltr" },
-      el("thead", {}, el("tr", {},
-        el("th", { text: "Feature" }),
-        el("th", { text: item.compare.a }),
-        el("th", { text: item.compare.b })
-      )),
-      el("tbody", {}, ...item.compare.rows.map(r =>
-        el("tr", {},
-          el("td", { class: "sm-cmp-asp", text: r.aspect || "—" }),
-          el("td", { text: r.a || "—" }),
-          el("td", { text: r.b || "—" })
-        )
-      ))
-    );
-    wrap.append(
-      el("div", { class: "sm-en-block-hdr" },
-        el("span", { text: `⚖️ Comparison: ${item.compare.a} vs ${item.compare.b}` }),
-        item.en_fact ? makeSpkBtn(item.en_fact, "اسمع النطق بالإنجليزي") : null
-      ),
-      tbl
-    );
-    return wrap;
-  }
-
-  // 2. Cause → Mechanism → Result visual flow
-  if (item.cat === "cause" && item.flow?.cause && item.flow?.result) {
-    const steps = el("div", { class: "sm-flow-chain", dir: "ltr" },
-      el("div", { class: "sm-flow-step c" }, el("small", { text: "CAUSE" }), el("span", { text: item.flow.cause })),
-      item.flow.mechanism ? el("div", { class: "sm-flow-arrow", text: "→" }) : null,
-      item.flow.mechanism ? el("div", { class: "sm-flow-step m" }, el("small", { text: "HOW" }), el("span", { text: item.flow.mechanism })) : null,
-      el("div", { class: "sm-flow-arrow", text: "→" }),
-      el("div", { class: "sm-flow-step r" }, el("small", { text: "RESULT" }), el("span", { text: item.flow.result }))
-    );
-    wrap.append(
-      el("div", { class: "sm-en-block-hdr" },
-        el("span", { text: "🔗 Cause & Effect (English)" }),
-        item.en_fact ? makeSpkBtn(item.en_fact, "اسمع النطق بالإنجليزي") : null
-      ),
-      item.en_fact ? el("div", { class: "sm-en-fact-txt", dir: "ltr", lang: "en", text: item.en_fact }) : null,
-      steps
-    );
-    return wrap;
-  }
-
-  // 3. Term / Exam Fact clear English block
-  const hdrTxt = item.cat === "exam"
-    ? "🎯 High-Yield Exam Fact (English)"
-    : item.cat === "compare"
-      ? "⚖️ Key Difference (English)"
-      : "📖 Core Fact (English)";
-
-  const txt = item.en_fact || "";
-  if (!txt) return null;
-  wrap.append(
-    el("div", { class: "sm-en-block-hdr" },
-      el("span", { text: hdrTxt }),
-      makeSpkBtn(txt, "اسمع الجملة بالإنجليزي")
-    ),
-    el("div", { class: "sm-en-fact-txt", dir: "ltr", lang: "en", text: txt })
-  );
-  return wrap;
 }
 
 export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onOpenPdf }) {
@@ -145,7 +78,7 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     const cpNum = Math.max(1, Math.ceil((curIdx + 1) / 5));
 
     const topBar = el("div", { class: "sm-focus-top" },
-      el("button", { type: "button", class: "studio-ghost-btn", text: "→ الخريطة", onclick: () => { stop(); onExitToMap?.(); } }),
+      el("button", { type: "button", id: "sm-back-map-trigger", class: "studio-ghost-btn", text: "→ الخريطة", onclick: () => { stop(); onExitToMap?.(); } }),
       el("div", { class: "sm-focus-prog-wrap" },
         el("div", { class: "sm-focus-prog-lbl", text: `وقفة مراجعة بعد ${curIdx + 1} من ${queue.length}` }),
         el("div", { class: "sm-prog-track" }, el("div", { class: "sm-prog-fill", style: `width:${pct}%` }))
@@ -231,7 +164,7 @@ export function createSmartSessionRunner({ ctx, onExitToMap, onSaveProgress, onO
     });
 
     const topBar = el("div", { class: "sm-focus-top" },
-      el("button", { type: "button", class: "studio-ghost-btn", text: "→ الخريطة", onclick: () => { stop(); onExitToMap?.(); } }),
+      el("button", { type: "button", id: "sm-back-map-trigger", class: "studio-ghost-btn", text: "→ الخريطة", onclick: () => { stop(); onExitToMap?.(); } }),
       el("div", { class: "sm-focus-prog-wrap" },
         el("div", { class: "sm-focus-prog-lbl", text: `${isDailyReview ? "مراجعة اليوم · " : ""}معلومة ${curIdx + 1} من ${queue.length}` }),
         el("div", { class: "sm-prog-track" }, el("div", { class: "sm-prog-fill", style: `width:${pct}%` }))

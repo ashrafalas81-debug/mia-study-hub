@@ -6,7 +6,7 @@ export const COST_CATEGORIES = {
   mc:  { label: "🎓 اشرح لي (Master Class)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
   zt:  { label: "⚡ تقفيل المحاضرة (SMART)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
   ex:  { label: "📝 اختبرني (Test Me)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
-  ask: { label: "💬 اسأل دكتورك (Ask Me)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
+  ask: { label: "دكتور المادة (Ask Me)", calls: 0, inTok: 0, outTok: 0, usd: 0 },
   ocr: { label: "🔍 قراءة الصور والرسومات", calls: 0, inTok: 0, outTok: 0, usd: 0 }
 };
 

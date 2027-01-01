@@ -5,41 +5,13 @@ import { exportFlowBlocksToDirectPdf } from "../../core/pdf-exporter.js";
 import { store, openJobPdfDoc } from "../../core/storage.js";
 import { requireApiAccess } from "../../core/ai-client.js";
 import { renderPage } from "../../core/doc-extractor.js";
-import { ensureSlidesReadyForTools, getSlideImageUrl } from "../../core/vision-ocr.js";
+import { ensureSlidesReadyForTools } from "../../core/vision-ocr.js";
 import { setStage, mountStudioLoader } from "../../core/studio-ui.js";
 import { appState } from "../../state.js";
 import { exDifficultyInstruction, exTypeInstruction, callExOR } from "./engine.js";
 import { createExamArena } from "./arena.js";
 import { renderSubmittedExamReportAndList, triggerExamBuildDomOnly } from "./report.js";
-
-function resolveAnswerIndex(q, baseOpts) {
-  const raw = q?.answer_index !== undefined && q?.answer_index !== null ? q.answer_index : q?.answer;
-  if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw < baseOpts.length) {
-    return Math.floor(raw);
-  }
-  const str = String(raw ?? "").trim();
-  if (/^\d+$/.test(str)) {
-    const n = Number(str);
-    if (n >= 0 && n < baseOpts.length) return n;
-  }
-  const ltrMatch = str.match(/^([A-Da-d])(?:\b|[.)\-:])/);
-  if (ltrMatch) {
-    const idx = "ABCD".indexOf(ltrMatch[1].toUpperCase());
-    if (idx >= 0 && idx < baseOpts.length) return idx;
-  }
-  if (baseOpts.length === 2 && /^(true|false)$/i.test(str)) {
-    return /^true$/i.test(str) ? 0 : 1;
-  }
-  const low = str.toLowerCase();
-  if (low) {
-    const txtIdx = baseOpts.findIndex(o => {
-      const ol = String(o || "").toLowerCase();
-      return ol === low || ol.includes(low) || (ol.length >= 4 && low.includes(ol));
-    });
-    if (txtIdx >= 0) return txtIdx;
-  }
-  return 0;
-}
+import { resolveAnswerIndex, saveExamSession, loadExamSlideImages } from "./session-store.js";
 
 export function initTestMeTool(ctx) {
   let EXAM_STATE = {
@@ -50,27 +22,7 @@ export function initTestMeTool(ctx) {
   };
   let EXAM_SLIDE_IMG_MAP = new Map();
 
-  async function persistExamState() {
-    if (!appState.picked?.job || !EXAM_STATE.questions.length) return;
-    appState.picked.job.examSession = {
-      questions: EXAM_STATE.questions,
-      answers: EXAM_STATE.answers,
-      flags: [...EXAM_STATE.flags],
-      curIdx: EXAM_STATE.curIdx,
-      submitted: EXAM_STATE.submitted,
-      feedback: EXAM_STATE.feedback,
-      allowTr: EXAM_STATE.allowTr,
-      startTime: EXAM_STATE.startTime,
-      elapsedSec: EXAM_STATE.elapsedSec || 0,
-      limitSec: EXAM_STATE.limitSec,
-      remSec: EXAM_STATE.remSec,
-      title: EXAM_STATE.title,
-      from: EXAM_STATE.from,
-      to: EXAM_STATE.to,
-      isRemedial: EXAM_STATE.isRemedial
-    };
-    await store.saveJob(appState.picked.job, true);
-  }
+  const persistExamState = () => saveExamSession(EXAM_STATE);
 
   function stopExamTimer() {
     if (EXAM_STATE.timerId) { clearInterval(EXAM_STATE.timerId); EXAM_STATE.timerId = null; }
@@ -104,22 +56,7 @@ export function initTestMeTool(ctx) {
   });
 
   async function warmExamSlideImages(slideNums) {
-    EXAM_SLIDE_IMG_MAP = new Map();
-    if (!appState.picked?.job || !slideNums?.length) return;
-    const uniqueNums = [...new Set(slideNums.map(Number).filter(n => n >= 1))];
-    if (!uniqueNums.length) return;
-    let pdfDoc = null;
-    if (appState.picked.fileKind === "pdf") {
-      try { pdfDoc = await openJobPdfDoc(appState.picked.job.id); } catch {}
-    }
-    try {
-      for (const sn of uniqueNums) {
-        const u = await getSlideImageUrl(appState.picked.job.id, sn, pdfDoc);
-        if (u) EXAM_SLIDE_IMG_MAP.set(sn, u);
-      }
-    } finally {
-      if (pdfDoc) { try { await pdfDoc.destroy(); } catch {} }
-    }
+    EXAM_SLIDE_IMG_MAP = await loadExamSlideImages(slideNums);
   }
 
   async function refreshExamResumeUI() {

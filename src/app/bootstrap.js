@@ -180,10 +180,7 @@ $("#hub-go-ask").onclick = async () => {
 
 // 5. Stealth admin mode, world switcher & startup boot
 initAdminStealthMode({ brandEl: $("#brand-trigger") });
-initWorldSwitcher(worldKey => {
-  const map = { tm: "#hub-go-tm", mc: "#hub-go-mc", zt: "#hub-go-zt", ex: "#hub-go-ex", ask: "#hub-go-ask" };
-  $(map[worldKey])?.click();
-});
+initWorldSwitcher();
 
 prewarmSpeechVoices();
 loadKeys();

@@ -1,6 +1,7 @@
 // ==================== MIA STUDY PRO — STUDIO UI ENGINE (ISOLATED STAGES, WORLDS, LOADER, STEALTH ADMIN) ====================
 import { el, safeSS, toast } from "./dom-utils.js";
 import { ICONS } from "./icons.js";
+import { renderToolInternalDock } from "./tool-dock.js";
 
 export const WORLD_META = {
   hub: {
@@ -65,13 +66,13 @@ export const WORLD_META = {
   },
   ask: {
     key: "ask",
-    label: "اسأل دكتورك",
-    short: "دكتورك",
+    label: "دكتور المادة",
+    short: "دكتور المادة",
     icon: "askWorld",
     accent: "#0F766E",
-    accent2: "#0EA5E9",
+    accent2: "#0D9488",
     loaderPhrases: [
-      "دكتورك بيفتح سلايدات محاضرتك قدامه…"
+      "دكتور المادة بيفتح سلايدات محاضرتك قدامه…"
     ]
   }
 };
@@ -98,6 +99,7 @@ export function setStage(viewOrSelector, stageName) {
   if (fab && ["job", "view-mc", "view-zt"].includes(root.id)) {
     fab.hidden = (stageName !== "studio");
   }
+  renderToolInternalDock(document.body.dataset.world || "hub");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -105,33 +107,17 @@ export function setStage(viewOrSelector, stageName) {
 export function setActiveWorld(worldKey = "hub") {
   const safeKey = WORLD_META[worldKey] ? worldKey : "hub";
   document.body.dataset.world = safeKey;
-  for (const dock of [document.getElementById("world-switcher"), document.getElementById("mobile-world-dock")]) {
-    if (!dock) continue;
-    dock.hidden = safeKey === "hub";
-    for (const btn of dock.querySelectorAll(".ws-pill")) {
-      btn.classList.toggle("active", btn.dataset.world === safeKey);
-    }
-  }
+  if (safeKey !== "ask") document.body.classList.remove("ask-fullscreen");
+  const topSwitcher = document.getElementById("world-switcher");
+  if (topSwitcher) topSwitcher.hidden = true;
+  renderToolInternalDock(safeKey);
 }
 
-export function initWorldSwitcher(onSwitchWorld) {
-  for (const dock of [document.getElementById("world-switcher"), document.getElementById("mobile-world-dock")]) {
-    if (!dock) continue;
-    dock.innerHTML = "";
-    for (const key of WORLD_ORDER) {
-      const m = WORLD_META[key];
-      const btn = el("button", {
-        type: "button",
-        class: `ws-pill ws-${key}`,
-        "data-world": key,
-        title: m.label,
-        onclick: () => onSwitchWorld(key)
-      },
-        el("span", { class: "ws-ico", html: ICONS[m.icon] || "" }),
-        el("span", { class: "ws-txt", text: m.short })
-      );
-      dock.append(btn);
-    }
+export function initWorldSwitcher() {
+  const topSwitcher = document.getElementById("world-switcher");
+  if (topSwitcher) {
+    topSwitcher.hidden = true;
+    topSwitcher.innerHTML = "";
   }
 }
 

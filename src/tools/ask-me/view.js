@@ -1,12 +1,10 @@
 // ==================== TOOL: ASK ME — FULL CHAT WORKSPACE, VOICE STUDIO & INLINE TUTOR MODAL ====================
-import { $, el, toast, b64, DEFAULT_SETTINGS } from "../../core/dom-utils.js";
+import { $, el, toast } from "../../core/dom-utils.js";
 import { escapeHtml, renderMarkdown, cleanSlideTextForPrompt } from "../../core/text-bidi.js";
 import { speakEn } from "../../core/speech.js";
 import { fmtUsd, fmtEgpHint } from "../../core/cost-ledger.js";
-import { store, openJobPdfDoc } from "../../core/storage.js";
+import { store } from "../../core/storage.js";
 import { requireApiAccess } from "../../core/ai-client.js";
-import { renderPage, imageFileToJpeg } from "../../core/doc-extractor.js";
-import { getSlideImageUrl } from "../../core/vision-ocr.js";
 import { appState } from "../../state.js";
 import {
   buildAskBaseSystem, getRelevantSlidesSupplement, parseReplyAndFollowups,
@@ -14,12 +12,42 @@ import {
 } from "./engine.js";
 import { createAskVoiceStudio } from "./voice-studio.js";
 import { createInlineAskDrawer } from "./inline-drawer.js";
+import { createAskSlidePane } from "./slide-pane.js";
 
 export function initAskMeTool(ctx) {
   let CHAT_HISTORY = [], CHAT_SLIDES_CACHE = [], CHAT_BASE_SYSTEM = "", CHAT_BUSY = false;
-  let ASK_CUR_SLIDE = 1, ASK_ATTACHMENT = null, ASK_PDF_DOC = null;
   let voiceStudio = null;
   const stopVoiceRecording = (clear = false) => voiceStudio?.stopVoiceRecording(clear);
+
+  const slidePane = createAskSlidePane({
+    getSlidesCache: () => CHAT_SLIDES_CACHE,
+    isBusy: () => CHAT_BUSY,
+    onExplainSlide: slideNum => {
+      $("#chat-input").value = `اشرحلي [Slide ${slideNum}] وكل تفصيلة أو رسمة فيه من الصفر ببساطة، وقولي بيجي عليه أسئلة إزاي في الامتحان.`;
+      sendChat();
+    }
+  });
+  slidePane.bindEvents();
+
+  // True Fullscreen toggle for Doktor El-Madda
+  const fsBtn = $("#ask-fs-toggle");
+  const syncFsBtn = () => {
+    const isFs = document.body.classList.contains("ask-fullscreen");
+    const lbl = fsBtn?.querySelector("span");
+    if (lbl) lbl.textContent = isFs ? "تصغير" : "ملء الشاشة";
+  };
+  if (fsBtn) {
+    fsBtn.onclick = () => {
+      document.body.classList.toggle("ask-fullscreen");
+      syncFsBtn();
+    };
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && document.body.classList.contains("ask-fullscreen")) {
+      document.body.classList.remove("ask-fullscreen");
+      syncFsBtn();
+    }
+  });
   function renderAskMarkdown(rawText, isStreaming = false) {
     const { cleanBody } = parseReplyAndFollowups(rawText);
     const maxS = appState.picked?.pages || 999;
@@ -44,155 +72,12 @@ export function initAskMeTool(ctx) {
   $("#chat-box").addEventListener("click", e => {
     const slideBtn = e.target.closest(".slide-cite-btn");
     if (slideBtn && slideBtn.dataset.slide) {
-      openAskSlideViewer(Number(slideBtn.dataset.slide));
+      slidePane.openSlideViewer(Number(slideBtn.dataset.slide));
       return;
     }
     const termCode = e.target.closest("code.med-term");
     if (termCode) {
       speakEn(termCode.dataset.speak || termCode.textContent, e);
-    }
-  });
-
-  // Slide Viewer Side-Panel Logic
-  async function ensureAskPdfDoc() {
-    if (ASK_PDF_DOC) return ASK_PDF_DOC;
-    if (appState.picked?.fileKind === "pdf") {
-      try { ASK_PDF_DOC = await openJobPdfDoc(appState.picked.job?.id); } catch {}
-    }
-    return ASK_PDF_DOC;
-  }
-
-  async function renderAskSlideViewerContent(slideNum) {
-    if (!appState.picked) return;
-    const total = appState.picked.pages || 1;
-    ASK_CUR_SLIDE = Math.max(1, Math.min(total, Number(slideNum) || 1));
-    const sel = $("#ask-sl-select");
-    if (sel.options.length !== total) {
-      sel.innerHTML = "";
-      for (let i = 1; i <= total; i++) {
-        sel.append(el("option", { value: String(i), text: `Slide ${i} / ${total}` }));
-      }
-    }
-    sel.value = String(ASK_CUR_SLIDE);
-    $("#ask-sl-prev").disabled = ASK_CUR_SLIDE <= 1;
-    $("#ask-sl-next").disabled = ASK_CUR_SLIDE >= total;
-
-    const slObj = (CHAT_SLIDES_CACHE.length ? CHAT_SLIDES_CACHE : appState.picked.slides || []).find(s => s.n === ASK_CUR_SLIDE);
-    $("#ask-sl-txt").textContent = slObj?.text || "(سلايد بصري / رسمة)";
-
-    const imgBox = $("#ask-sl-img-box"), imgEl = $("#ask-sl-img");
-    const doc = await ensureAskPdfDoc();
-    const u = appState.picked.job ? await getSlideImageUrl(appState.picked.job.id, ASK_CUR_SLIDE, doc) : null;
-    if (u) {
-      imgEl.src = u;
-      imgBox.hidden = false;
-    } else {
-      imgBox.hidden = true;
-    }
-  }
-
-  async function openAskSlideViewer(slideNum = ASK_CUR_SLIDE) {
-    $("#ask-slide-pane").hidden = false;
-    $("#ask-toggle-slides").textContent = "✕ إخفاء السلايدات";
-    await renderAskSlideViewerContent(slideNum);
-  }
-
-  $("#ask-toggle-slides").onclick = async () => {
-    const pane = $("#ask-slide-pane");
-    if (pane.hidden) {
-      await openAskSlideViewer(ASK_CUR_SLIDE);
-    } else {
-      pane.hidden = true;
-      $("#ask-toggle-slides").textContent = "📑 عرض السلايدات جنب الشات";
-    }
-  };
-  $("#ask-side-close").onclick = () => {
-    $("#ask-slide-pane").hidden = true;
-    $("#ask-toggle-slides").textContent = "📑 عرض السلايدات جنب الشات";
-  };
-  $("#ask-sl-prev").onclick = () => renderAskSlideViewerContent(ASK_CUR_SLIDE - 1);
-  $("#ask-sl-next").onclick = () => renderAskSlideViewerContent(ASK_CUR_SLIDE + 1);
-  $("#ask-sl-select").onchange = e => renderAskSlideViewerContent(Number(e.target.value));
-
-  // Attach Current Slide Image + Text to Chat or Immediately Explain Slide!
-  async function buildSlideAttachment(slideNum) {
-    if (!appState.picked?.job) return null;
-    let imgRec = await store.getImage(appState.picked.job.id, slideNum);
-    if (!imgRec) {
-      const doc = await ensureAskPdfDoc();
-      if (doc) {
-        try {
-          const r = await renderPage(doc, slideNum, DEFAULT_SETTINGS.modelImageEdge, 0.76);
-          await store.putImage(appState.picked.job.id, slideNum, r);
-          imgRec = { bytes: r.jpeg };
-        } catch {}
-      }
-    }
-    if (!imgRec?.bytes) return { label: `📑 Slide ${slideNum}`, slideNum, dataUrl: null };
-    const dataUrl = "data:image/jpeg;base64," + b64(imgRec.bytes);
-    return { label: `📑 صورة ونص Slide ${slideNum}`, slideNum, dataUrl };
-  }
-
-  function renderAskAttachmentBar() {
-    const bar = $("#ask-att-bar");
-    bar.innerHTML = "";
-    if (!ASK_ATTACHMENT) { bar.hidden = true; return; }
-    bar.hidden = false;
-    const pill = el("div", { class: "ask-att-pill" },
-      el("span", { text: ASK_ATTACHMENT.label }),
-      el("button", { type: "button", text: "✕", title: "إزالة المرفق", onclick: () => { ASK_ATTACHMENT = null; renderAskAttachmentBar(); } })
-    );
-    bar.append(pill);
-  }
-
-  $("#ask-attach-slide-btn").onclick = async () => {
-    if (!appState.picked) return;
-    if ($("#ask-slide-pane").hidden) await openAskSlideViewer(ASK_CUR_SLIDE);
-    ASK_ATTACHMENT = await buildSlideAttachment(ASK_CUR_SLIDE);
-    renderAskAttachmentBar();
-    $("#chat-input").focus();
-    toast(`✓ تم إرفاق Slide ${ASK_CUR_SLIDE} بالصورة — اكتب سؤالك عنه`);
-  };
-
-  $("#ask-explain-this-slide").onclick = async () => {
-    if (CHAT_BUSY || !appState.picked) return;
-    ASK_ATTACHMENT = await buildSlideAttachment(ASK_CUR_SLIDE);
-    renderAskAttachmentBar();
-    if (window.innerWidth <= 860) $("#ask-slide-pane").hidden = true;
-    $("#chat-input").value = `اشرحلي [Slide ${ASK_CUR_SLIDE}] وكل تفصيلة أو رسمة فيه من الصفر ببساطة، وقولي بيجي عليه أسئلة إزاي في الامتحان.`;
-    sendChat();
-  };
-
-  // Upload or Paste (Ctrl+V) Custom Image into Chat!
-  async function attachImageFileToAsk(file) {
-    if (!file) return;
-    try {
-      const comp = await imageFileToJpeg(file, 960, 0.78);
-      ASK_ATTACHMENT = {
-        label: `📷 صورة مرفقة (${file.name || "Screenshot"})`,
-        slideNum: null,
-        dataUrl: "data:image/jpeg;base64," + b64(comp.jpeg)
-      };
-      renderAskAttachmentBar();
-      $("#chat-input").focus();
-      toast("✓ تم إرفاق الصورة — اسأل دكتورك عنها");
-    } catch {
-      toast("تعذّر قراءة الصورة المرفقة", "warn");
-    }
-  }
-  $("#ask-img-input").onchange = e => {
-    const f = e.target.files?.[0];
-    if (f) attachImageFileToAsk(f);
-    e.target.value = "";
-  };
-  $("#chat-input").addEventListener("paste", e => {
-    const items = e.clipboardData?.items || [];
-    for (const it of items) {
-      if (it.type.startsWith("image/")) {
-        e.preventDefault();
-        attachImageFileToAsk(it.getAsFile());
-        break;
-      }
     }
   });
 
@@ -204,15 +89,14 @@ export function initAskMeTool(ctx) {
   }
   $("#chat-input").addEventListener("input", resizeAskInput);
 
-  // Seamless Bridge from Master Class -> Ask Me!
+  // Seamless Bridge from Master Class -> Doktor El-Madda!
   async function jumpToAskAboutConcept(concept, slideNum = 1) {
     if (!requireApiAccess()) return;
     ctx.leaveAll();
     ctx.showView("view-ask");
     await openOrRestoreAskChat();
-    if (window.innerWidth > 860) await openAskSlideViewer(slideNum);
-    ASK_ATTACHMENT = await buildSlideAttachment(slideNum);
-    renderAskAttachmentBar();
+    if (window.innerWidth > 860) await slidePane.openSlideViewer(slideNum);
+    slidePane.setAttachment(await slidePane.buildSlideAttachment(slideNum));
     $("#chat-input").value = `لسه جزئية «${concept.title_ar}» (في [Slide ${slideNum}]) محتاجة تبسيط أكتر عندي.. ممكن تشرحهالي من الصفر بطريقة تانية وتشبيه أسهل، وبعدها تسألني سؤال صغير تتأكد إني فهمتها؟`;
     sendChat();
   }
@@ -237,15 +121,12 @@ export function initAskMeTool(ctx) {
 
   async function openOrRestoreAskChat() {
     stopVoiceRecording(false);
-    if (ASK_PDF_DOC) { try { await ASK_PDF_DOC.destroy(); } catch {} ASK_PDF_DOC = null; }
-    ASK_CUR_SLIDE = 1;
-    ASK_ATTACHMENT = null;
-    renderAskAttachmentBar();
+    await slidePane.destroyPdfDoc();
+    slidePane.resetState();
 
-    $("#ask-doc-title").textContent = `دكتور MIA · ${(appState.picked.title || appState.picked.name || "").slice(0, 38)}`;
-    // Instant 0-ms open — NEVER freeze the user waiting for full-lecture Vision OCR!
+    $("#ask-doc-title").textContent = `دكتور المادة · ${(appState.picked.title || appState.picked.name || "").slice(0, 38)}`;
     ensureFastAskContext();
-    $("#ask-status").textContent = `قاري الـ ${CHAT_SLIDES_CACHE.length} سلايد · اضغط على أي مصطلح لسماع نطقه 🔊`;
+    $("#ask-status").textContent = `قاري الـ ${CHAT_SLIDES_CACHE.length} سلايد وجاهز أشرحلك أي نقطة`;
 
     const box = $("#chat-box");
     box.innerHTML = "";
@@ -260,9 +141,9 @@ export function initAskMeTool(ctx) {
     } else {
       CHAT_HISTORY = [];
       $("#ask-welcome").hidden = false;
-      $("#ask-welcome-h").textContent = `أهلاً يا دكتور! تحب نبدأ منين في «${(appState.picked.title || appState.picked.name).slice(0, 40)}»؟`;
+      $("#ask-welcome-h").textContent = `أهلاً بك! اعتبرني دكتور المادة`;
     }
-    if (!$("#ask-slide-pane").hidden) await renderAskSlideViewerContent(1);
+    if (!$("#ask-slide-pane").hidden) await slidePane.renderSlideViewer(1);
     setTimeout(() => { $("#chat-scroll").scrollTop = $("#chat-scroll").scrollHeight; }, 50);
   }
 
@@ -281,7 +162,7 @@ export function initAskMeTool(ctx) {
   function appendUserBubble(text, thumbUrl = null) {
     $("#ask-welcome").hidden = true;
     const bubble = el("div", { class: "ask-bubble-user" },
-      el("span", { class: "ask-user-tag", text: "🧑‍⚕️ سؤالك" })
+      el("span", { class: "ask-user-tag", text: "سؤالك" })
     );
     if (thumbUrl) bubble.append(el("img", { class: "ask-att-thumb", src: thumbUrl, alt: "مرفق" }));
     bubble.append(document.createTextNode(text));
@@ -294,8 +175,8 @@ export function initAskMeTool(ctx) {
   function appendBotBubble(initialRaw = "…", finalizeImmediately = false, savedMeta = null) {
     $("#ask-welcome").hidden = true;
     const headRow = el("div", { class: "ask-bot-head" },
-      el("span", { text: "دكتورك" }),
-      el("small", { text: "اضغط على أي مصطلح إنجليزي لسماع نطقه 🔊" })
+      el("span", { text: "دكتور المادة" }),
+      el("small", { text: "اضغط على أي مصطلح إنجليزي لترجمته ونطقه" })
     );
     const contentDiv = el("div", { class: "md" });
     const toolsRow = el("div", { class: "ask-bot-tools", hidden: !finalizeImmediately });
@@ -362,24 +243,23 @@ export function initAskMeTool(ctx) {
     }
     if (!requireApiAccess()) return;
     const inp = $("#chat-input"), txt = inp.value.trim();
-    if (!txt && !ASK_ATTACHMENT) return;
-    const displayTxt = txt || `اشرحلي المرفق (${ASK_ATTACHMENT.label}) ببساطة.`;
+    const curAtt = slidePane.getAttachment();
+    if (!txt && !curAtt) return;
+    const displayTxt = txt || `اشرحلي المرفق (${curAtt.label}) ببساطة.`;
 
     if (appState.picked) ensureFastAskContext();
 
-    let att = ASK_ATTACHMENT;
-    ASK_ATTACHMENT = null;
-    renderAskAttachmentBar();
+    let att = curAtt;
+    slidePane.setAttachment(null);
     inp.value = "";
     resizeAskInput();
 
     CHAT_BUSY = true;
     const sendBtn = $("#send-btn");
-    sendBtn.textContent = "⏹️ إيقاف";
+    sendBtn.textContent = "إيقاف";
     sendBtn.classList.add("stop-mode");
     appState.toolAbort = new AbortController();
 
-    // QUALITY UPGRADE FOR ASK ME: If student asks about a specific slide with a diagram OR mentions a figure/arrow, auto-attach that slide's image so Dr. MIA literally SEES it!
     if (!att && appState.picked) {
       const slideRefM = displayTxt.match(/(?:سلايد|صفحة|صفحه|slide|p\.?)\s*(\d{1,3})/i);
       const wantsVisual = /رسم|صور|سهم|شكل|بيان|مخطط|diagram|figure|image|label/i.test(displayTxt);
@@ -387,7 +267,7 @@ export function initAskMeTool(ctx) {
       if (refNum >= 1 && refNum <= (appState.picked.pages || 1)) {
         const refSlide = CHAT_SLIDES_CACHE.find(s => s.n === refNum);
         if (refSlide?.hasDiagram || wantsVisual || !(refSlide?.text || "").trim()) {
-          att = await buildSlideAttachment(refNum);
+          att = await slidePane.buildSlideAttachment(refNum);
         }
       }
     }
@@ -410,8 +290,8 @@ export function initAskMeTool(ctx) {
     CHAT_HISTORY.push({ role: "user", content: apiContent, display: displayTxt, thumbUrl: att?.dataUrl || null });
     if (CHAT_HISTORY.length > 34) CHAT_HISTORY = CHAT_HISTORY.slice(-34);
 
-    const botUi = appendBotBubble("دكتورك بيكتبلك…", false);
-    $("#ask-status").textContent = "دكتورك بيكتب الرد…";
+    const botUi = appendBotBubble("دكتور المادة بيكتبلك…", false);
+    $("#ask-status").textContent = "دكتور المادة بيكتب الرد…";
     let latestRenderedText = "";
     try {
       // HIGH-QUALITY SMART MEMORY: Keep full 8-turn context while stripping old duplicate RAG text from turns older than last 2 (saves ~45% input tokens with ZERO quality loss!)
@@ -451,7 +331,7 @@ export function initAskMeTool(ctx) {
         }));
         await store.saveJob(appState.picked.job, true);
       }
-      $("#ask-status").textContent = "✓ جاهز لسؤالك الجاي · اضغط على أي مصطلح لسماع نطقه 🔊";
+      $("#ask-status").textContent = "جاهز لسؤالك الجاي · اضغط على أي مصطلح لترجمته";
       $("#chat-scroll").scrollTop = $("#chat-scroll").scrollHeight;
     } catch (e) {
       if (e.name === "AbortError") {
@@ -463,7 +343,7 @@ export function initAskMeTool(ctx) {
       }
     } finally {
       CHAT_BUSY = false;
-      sendBtn.textContent = "إرسال ↵";
+      sendBtn.textContent = "إرسال";
       sendBtn.classList.remove("stop-mode");
       appState.toolAbort = null;
     }
@@ -503,11 +383,11 @@ export function initAskMeTool(ctx) {
     getSlidesCache: () => CHAT_SLIDES_CACHE,
     getBaseSystem: () => CHAT_BASE_SYSTEM,
     ensureFastAskContext,
-    ensureAskPdfDoc,
-    buildSlideAttachment,
+    ensureAskPdfDoc: slidePane.ensureAskPdfDoc,
+    buildSlideAttachment: slidePane.buildSlideAttachment,
     renderAskMarkdown,
     openOrRestoreAskChat,
-    openAskSlideViewer,
+    openAskSlideViewer: slidePane.openSlideViewer,
     leaveAll: ctx.leaveAll,
     showView: ctx.showView
   });
@@ -518,7 +398,7 @@ export function initAskMeTool(ctx) {
     CHAT_SLIDES_CACHE = [];
     CHAT_BASE_SYSTEM = "";
     CHAT_CACHE_JOB_ID = "";
-    if (ASK_PDF_DOC) { try { await ASK_PDF_DOC.destroy(); } catch {} ASK_PDF_DOC = null; }
+    await slidePane.destroyPdfDoc();
     if ($("#iask-messages")) $("#iask-messages").innerHTML = "";
     if ($("#inline-ask-drawer")) $("#inline-ask-drawer").hidden = true;
   }
